@@ -112,7 +112,11 @@ function setCached(cacheKey: string, query: string, events: RadarEvent[]) {
 
 /* ---------------- live crawl (Firecrawl direct) ---------------- */
 
-async function firecrawlSearch(query: string, timeoutMs = 8000, limit = 8): Promise<SearchResult[]> {
+async function firecrawlSearch(
+  query: string,
+  timeoutMs = 15000,
+  limit = 8,
+): Promise<SearchResult[]> {
   if (Date.now() < firecrawlCooldownUntil) throw new Error("FIRECRAWL_COOLDOWN");
 
   const firecrawlKey = process.env["FIRECRAWL_API_KEY"];
