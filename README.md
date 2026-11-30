@@ -19,10 +19,14 @@ Built with TanStack Start, React, TypeScript, Tailwind CSS and Supabase.
    quietly refreshes it in the background if it's more than 30 minutes old
    (stale-while-revalidate).
 4. `GET /api/events-refresh` re-crawls a fixed list of "what's on this
-   weekend" queries for Kenya's major towns. Point a scheduler at it (Vercel
-   Cron is already wired up in `vercel.json`, every 30 minutes) so the cache
-   is warm before anyone even visits - this is the "auto crawl + auto post"
-   behaviour.
+   weekend" queries for Kenya's major towns. Vercel Cron is configured in
+   `vercel.json` to run daily at 03:00 UTC, warming the cache before visitors
+   arrive.
+
+   Each full refresh runs 12 Firecrawl searches (two search lanes for each of
+   six town queries), plus six Gemini requests. Firecrawl's free plan allows
+   500 searches per month, so running this every 30 minutes would exceed that
+   allowance by a wide margin. Visitor searches also use these API quotas.
 
 ## Local development
 
@@ -61,11 +65,34 @@ config needed beyond environment variables.
    run `npx vercel` from this folder.
 2. In the Vercel project's Settings -> Environment Variables, add every
    variable from `.env.example` (with real values).
-3. Deploy. `vercel.json` already schedules `/api/events-refresh` to run every
-   30 minutes via Vercel Cron (Hobby-plan accounts are limited to
-   once-per-day cron schedules - upgrade to Pro, or trigger the route
-   externally, e.g. with a free [cron-job.org](https://cron-job.org) ping, if
-   you're on Hobby).
+3. Deploy. `vercel.json` schedules `/api/events-refresh` once per day, which
+   works with Vercel Hobby. Hobby cron jobs cannot run more than once daily;
+   more frequent schedules fail deployment. If you choose another host or
+   manage scheduling separately, a free service such as
+   [cron-job.org](https://cron-job.org) can call
+   `https://<your-domain>/api/events-refresh` with an
+   `Authorization: Bearer <CRON_SECRET>` header. Avoid a 30-minute interval
+   on Firecrawl's free plan: it would make about 17,280 searches/month before
+   visitor traffic.
+
+### Free-tier deployment notes
+
+- Vercel Hobby is restricted to personal, non-commercial use. If this site
+  will be operated as a business or used commercially, choose a plan/host
+  whose terms allow that use.
+- Keep `CRON_SECRET` set in the host's environment variables. The refresh
+  endpoint returns `503` if it is missing and rejects requests without the
+  matching bearer token.
+- Supabase Free projects can pause after a week of inactivity, have a 500 MB
+  database limit, and do not include automatic backups. Check project status
+  and database usage periodically; event records and the persistent crawl
+  cache live there, not on the hosting provider's temporary filesystem.
+- Firecrawl and Gemini have separate API quotas and rate limits. A hosting
+  plan being free does not make these API calls unlimited; monitor usage and
+  tune crawl frequency before increasing it.
+- M-Pesa requires valid Safaricom credentials and a publicly reachable HTTPS
+  `SITE_URL` for callbacks. Test payments in sandbox before switching
+  `MPESA_ENV` to production.
 
 ## Scripts
 

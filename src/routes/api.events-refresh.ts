@@ -14,12 +14,13 @@ export const Route = createFileRoute("/api/events-refresh")({
     handlers: {
       GET: async ({ request }) => {
         const cronSecret = process.env["CRON_SECRET"];
-        if (cronSecret) {
-          const url = new URL(request.url);
-          const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? url.searchParams.get("secret");
-          if (provided !== cronSecret) {
-            return new Response("Unauthorized", { status: 401 });
-          }
+        if (!cronSecret) {
+          return new Response("Cron endpoint is not configured.", { status: 503 });
+        }
+        const url = new URL(request.url);
+        const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? url.searchParams.get("secret");
+        if (provided !== cronSecret) {
+          return new Response("Unauthorized", { status: 401 });
         }
         const { readSiteSettings } = await import("@/lib/site-settings.server");
         if (!(await readSiteSettings({ fresh: true })).live_crawl_enabled) {
