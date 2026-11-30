@@ -1,0 +1,127 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans:
+    "JetBrains Mono", ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Category tag colors */
+  --color-tag-music: var(--tag-music);
+  --color-tag-music-fg: var(--tag-music-fg);
+  --color-tag-food: var(--tag-food);
+  --color-tag-food-fg: var(--tag-food-fg);
+  --color-tag-sports: var(--tag-sports);
+  --color-tag-sports-fg: var(--tag-sports-fg);
+  --color-tag-arts: var(--tag-arts);
+  --color-tag-arts-fg: var(--tag-arts-fg);
+  --color-tag-business: var(--tag-business);
+  --color-tag-business-fg: var(--tag-business-fg);
+  --color-tag-nightlife: var(--tag-nightlife);
+  --color-tag-nightlife-fg: var(--tag-nightlife-fg);
+  --color-tag-family: var(--tag-family);
+  --color-tag-family-fg: var(--tag-family-fg);
+  --color-tag-faith: var(--tag-faith);
+  --color-tag-faith-fg: var(--tag-faith-fg);
+  --color-free: var(--free);
+  --color-aurora-1: var(--aurora-1);
+  --color-aurora-2: var(--aurora-2);
+  --color-aurora-3: var(--aurora-3);
+}
+
+:root {
+  --radius: 0.75rem;
+
+  /* Professional teal + navy palette */
+  --background: oklch(0.99 0.004 200);
+  --foreground: oklch(0.22 0.045 245);
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.045 245);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.045 245);
+
+  /* Deep teal primary */
+  --primary: oklch(0.52 0.1 190);
+  --primary-foreground: oklch(0.99 0.005 200);
+
+  --secondary: oklch(0.96 0.018 205);
+  --secondary-foreground: oklch(0.3 0.06 235);
+
+  --muted: oklch(0.97 0.008 215);
+  --muted-foreground: oklch(0.5 0.024 230);
+
+  --accent: oklch(0.95 0.028 200);
+  --accent-foreground: oklch(0.32 0.075 235);
+
+  --destructive: oklch(0.58 0.19 25);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --border: oklch(0.92 0.012 215);
+  --input: oklch(0.92 0.012 215);
+  --ring: oklch(0.52 0.1 190);
+
+  /* Category chips: soft background + saturated foreground */
+  --tag-music: oklch(0.95 0.03 200);
+  --tag-music-fg: oklch(0.45 0.1 200);
+  --tag-food: oklch(0.96 0.04 65);
+  --tag-food-fg: oklch(0.52 0.14 55);
+  --tag-sports: oklch(0.95 0.05 160);
+  --tag-sports-fg: oklch(0.44 0.12 160);
+  --tag-arts: oklch(0.95 0.035 245);
+  --tag-arts-fg: oklch(0.42 0.11 245);
+  --tag-business: oklch(0.95 0.025 235);
+  --tag-business-fg: oklch(0.36 0.09 240);
+  --tag-nightlife: oklch(0.95 0.035 215);
+  --tag-nightlife-fg: oklch(0.42 0.1 215);
+  --tag-family: oklch(0.95 0.04 145);
+  --tag-family-fg: oklch(0.44 0.11 150);
+  --tag-faith: oklch(0.95 0.03 210);
+  --tag-faith-fg: oklch(0.43 0.09 220);
+
+  --free: oklch(0.52 0.12 158);
+
+  /* Background depth layers (green + blue) */
+  --aurora-1: oklch(0.62 0.11 185);
+  --aurora-2: oklch(0.48 0.1 245);
+  --aurora-3: oklch(0.66 0.12 160);
+}
+
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html, body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
