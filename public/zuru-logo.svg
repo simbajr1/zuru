@@ -12,7 +12,7 @@
   </g>
   <text x="82" y="74" fill="#00877F" font-family="Arial Black,Arial,sans-serif" font-size="76" font-weight="900" letter-spacing="-7">zuru</text>
   <g fill="#00877F">
-    <circle cx="207" cy="17" r="3.2"/>
-    <circle cx="222" cy="17" r="3.2"/>
+    <circle cx="202" cy="17" r="5"/>
+    <circle cx="216" cy="17" r="5"/>
   </g>
 </svg>
