@@ -2,12 +2,23 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, ChevronDown, Loader2, Sparkles, RefreshCw, Info } from "lucide-react";
+import {
+  Search,
+  ChevronDown,
+  Loader2,
+  Sparkles,
+  RefreshCw,
+  Info,
+  MapPin,
+  Calendar,
+  ExternalLink,
+} from "lucide-react";
 import { CATEGORIES, type CategorySlug } from "@/lib/events-data";
 import { EventCard } from "@/components/event-card";
 import { useLiveEvents, DEFAULT_QUERY, toLiveEvent, indexEvents } from "@/lib/live-events";
 import { useAutoLocation, cityQuery } from "@/lib/geo";
 import { listApprovedEvents } from "@/lib/submissions.functions";
+import { discoverEvents, type DiscoveredEvent } from "@/lib/ai-events.functions";
 
 export const Route = createFileRoute("/events")({
   validateSearch: (search: Record<string, unknown>): { q?: string; category?: CategorySlug } => {
@@ -94,6 +105,39 @@ function EventsPage() {
   const [sort, setSort] = useState<SortKey>("date-asc");
   const [sortOpen, setSortOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [discoveryQuery, setDiscoveryQuery] = useState("");
+  const [discoveredEvents, setDiscoveredEvents] = useState<DiscoveredEvent[]>([]);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+  const [discoverySearched, setDiscoverySearched] = useState(false);
+
+  const discoveryPresets = [
+    "Events this Saturday in Nairobi",
+    "Concerts this weekend in Kenya",
+    "Food festivals in Nairobi this month",
+    "Business conferences in Kenya",
+    "Free events this weekend",
+  ];
+
+  async function runDiscovery(query: string) {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) return;
+    setDiscoveryLoading(true);
+    setDiscoveryError(null);
+    setDiscoverySearched(true);
+    try {
+      const result = await discoverEvents({ data: { query: trimmedQuery } });
+      setDiscoveredEvents(result.events);
+      if (result.error) setDiscoveryError(result.error);
+    } catch (error) {
+      setDiscoveryError(
+        error instanceof Error ? error.message : "Event discovery is temporarily unavailable.",
+      );
+      setDiscoveredEvents([]);
+    } finally {
+      setDiscoveryLoading(false);
+    }
+  }
 
   // Filters react instantly - reset to the first page whenever they change.
   useEffect(() => {
@@ -250,6 +294,127 @@ function EventsPage() {
           </div>
         </div>
       </div>
+
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5 md:p-6">
+        <div className="mb-4 flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold">Discover more events on the web</h2>
+            <p className="text-sm text-muted-foreground">
+              Search for events beyond the listings below, using your own query.
+            </p>
+          </div>
+        </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            runDiscovery(discoveryQuery);
+          }}
+          className="flex flex-col gap-3 sm:flex-row"
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={discoveryQuery}
+              onChange={(event) => setDiscoveryQuery(event.target.value)}
+              placeholder="e.g. events this Saturday in Nairobi"
+              className="h-11 w-full rounded-lg border border-border bg-background pl-10 pr-3 text-sm outline-none focus:border-primary"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={discoveryLoading}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          >
+            {discoveryLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            {discoveryLoading ? "Searching..." : "Discover"}
+          </button>
+        </form>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {discoveryPresets.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                setDiscoveryQuery(preset);
+                runDiscovery(preset);
+              }}
+              className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground/80 hover:border-primary hover:text-primary"
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+        {discoveryError && (
+          <div className="mt-5 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+            {discoveryError}
+          </div>
+        )}
+        {discoveryLoading && (
+          <div className="mt-6 space-y-3">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="h-24 animate-pulse rounded-lg border border-border bg-muted/40"
+              />
+            ))}
+          </div>
+        )}
+        {!discoveryLoading && discoverySearched && discoveredEvents.length === 0 && !discoveryError && (
+          <div className="mt-6 rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            No events found for that query. Try another search.
+          </div>
+        )}
+        {!discoveryLoading && discoveredEvents.length > 0 && (
+          <div className="mt-6 space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Found <span className="font-semibold text-foreground">{discoveredEvents.length}</span>{" "}
+              live event{discoveredEvents.length === 1 ? "" : "s"}.
+            </p>
+            {discoveredEvents.map((event, index) => (
+              <article
+                key={`${event.title}-${index}`}
+                className="rounded-xl border border-border bg-background p-5 transition hover:border-primary/40"
+              >
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium capitalize text-primary">
+                    {event.category}
+                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {event.priceLabel}
+                  </span>
+                </div>
+                <h3 className="text-lg font-semibold">{event.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{event.description}</p>
+                <div className="mt-3 flex flex-wrap gap-4 text-sm text-foreground/80">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 text-primary" /> {event.date}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 text-primary" /> {event.location}
+                  </span>
+                </div>
+                {event.sourceUrl && (
+                  <a
+                    href={event.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  >
+                    View source <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
         <aside className="rounded-2xl border border-border bg-card p-5">

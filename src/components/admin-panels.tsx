@@ -608,7 +608,7 @@ export function AdminSitePanel() {
               type="email"
               value={s.contact_email ?? ""}
               onChange={(e) => patch({ contact_email: e.target.value })}
-              placeholder="hello@vibescout.co.ke"
+              placeholder="zurusupport@gmail.com"
               className={inputCls}
             />
           </label>

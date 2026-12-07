@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Mail, MapPin } from "lucide-react";
-import { useContactEmail } from "@/lib/site-settings-context";
+import { Mail, MapPin, Phone, MessageCircle } from "lucide-react";
+import { whatsappLink } from "@/lib/whatsapp";
+import {
+  CONTACT_PHONE,
+  CONTACT_PHONE_LINK,
+  useContactEmail,
+} from "@/lib/site-settings-context";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -24,9 +29,20 @@ function ContactPage() {
       </p>
       <div className="mt-8 grid gap-8 md:grid-cols-2">
         <div className="space-y-3 text-sm">
-          <div className="inline-flex items-center gap-3">
+          <a href={`mailto:${email}`} className="inline-flex items-center gap-3 hover:text-primary">
             <Mail className="h-4 w-4 text-primary" /> {email}
-          </div>
+          </a>
+          <a href={CONTACT_PHONE_LINK} className="flex items-center gap-3 hover:text-primary">
+            <Phone className="h-4 w-4 text-primary" /> {CONTACT_PHONE}
+          </a>
+          <a
+            href={whatsappLink("Hi Zuru! I'd like some help.")}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-3 hover:text-primary"
+          >
+            <MessageCircle className="h-4 w-4 text-primary" /> WhatsApp Us
+          </a>
           <div className="inline-flex items-center gap-3">
             <MapPin className="h-4 w-4 text-primary" /> Nairobi, Kenya
           </div>

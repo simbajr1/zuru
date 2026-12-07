@@ -21,7 +21,6 @@ import { AuthButton } from "@/components/auth-button";
 const NAV = [
   { to: "/", label: "Home" },
   { to: "/events", label: "Events" },
-  { to: "/discover", label: "Discover" },
   { to: "/chat", label: "AI Chat" },
   { to: "/categories", label: "Categories" },
   { to: "/venues", label: "Venues" },

@@ -1,7 +1,9 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { DEFAULT_SETTINGS, type SiteSettings } from "./site-settings";
 
-export const DEFAULT_CONTACT_EMAIL = "hello@vibescout.co.ke";
+export const DEFAULT_CONTACT_EMAIL = "zurusupport@gmail.com";
+export const CONTACT_PHONE = "0789986370";
+export const CONTACT_PHONE_LINK = "tel:+254789986370";
 
 const Ctx = createContext<SiteSettings>(DEFAULT_SETTINGS);
 

@@ -143,10 +143,10 @@ function YourDataPage() {
           This clears your city, cached events, and privacy choices from this device immediately.
           For anything you sent us directly - an event submission or a message - email{" "}
           <a
-            href="mailto:privacy@vibescout.co.ke?subject=Data%20deletion%20request"
+            href="mailto:zurusupport@gmail.com?subject=Data%20deletion%20request"
             className="font-semibold text-primary hover:underline"
           >
-            privacy@vibescout.co.ke
+            zurusupport@gmail.com
           </a>{" "}
           and we will erase it within 30 days.
         </p>

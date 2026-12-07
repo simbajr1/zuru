@@ -1,7 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Facebook, Twitter, Instagram, Youtube } from "lucide-react";
 import { whatsappLink } from "@/lib/whatsapp";
-import { useContactEmail } from "@/lib/site-settings-context";
+import {
+  CONTACT_PHONE,
+  CONTACT_PHONE_LINK,
+  useContactEmail,
+} from "@/lib/site-settings-context";
 
 export function SiteFooter() {
   const email = useContactEmail();
@@ -60,6 +64,11 @@ export function SiteFooter() {
               <li>
                 <a href={`mailto:${email}`} className="hover:text-foreground">
                   {email}
+                </a>
+              </li>
+              <li>
+                <a href={CONTACT_PHONE_LINK} className="hover:text-foreground">
+                  {CONTACT_PHONE}
                 </a>
               </li>
             </ul>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useContactEmail } from "@/lib/site-settings-context";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/privacy")({
 });
 
 function PrivacyPage() {
+  const email = useContactEmail();
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 md:px-8 md:py-16">
       <h1 className="text-3xl font-bold tracking-tight md:text-4xl">Privacy Policy</h1>
@@ -78,8 +80,8 @@ function PrivacyPage() {
         You may ask what we hold, ask for a correction, ask for deletion, or object to a particular
         use. Device-side deletion is instant and self-service; for anything you sent us directly,
         email{" "}
-        <a href="mailto:privacy@vibescout.co.ke" className="font-semibold text-primary hover:underline">
-          privacy@vibescout.co.ke
+        <a href={`mailto:${email}`} className="font-semibold text-primary hover:underline">
+          {email}
         </a>{" "}
         and we will act within 30 days, in line with Kenya's Data Protection Act, 2019.
       </Section>
