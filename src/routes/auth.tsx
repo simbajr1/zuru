@@ -3,6 +3,11 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
+function publicSiteUrl() {
+  const configuredUrl = import.meta.env["VITE_SITE_URL"]?.trim();
+  return (configuredUrl || window.location.origin).replace(/\/+$/, "");
+}
+
 function safeNext(next: string | undefined) {
   if (!next) return "/";
   if (!next.startsWith("/") || next.startsWith("//")) return "/";
@@ -109,7 +114,7 @@ function AuthPage() {
     try {
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin + "/reset-password",
+          redirectTo: `${publicSiteUrl()}/reset-password`,
         });
         if (error) return setError(friendlyError(error.message));
         return setInfo("If an account exists for that email, a reset link is on its way.");
@@ -122,7 +127,7 @@ function AuthPage() {
           options: {
             data: { full_name: name.trim() },
             emailRedirectTo:
-              window.location.origin + "/auth?next=" + encodeURIComponent(target),
+              `${publicSiteUrl()}/auth?next=` + encodeURIComponent(target),
           },
         });
         if (error) return setError(friendlyError(error.message));
@@ -151,7 +156,7 @@ function AuthPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: window.location.origin + "/auth?next=" + encodeURIComponent(target),
+          redirectTo: `${publicSiteUrl()}/auth?next=` + encodeURIComponent(target),
         },
       });
       if (error) setError(friendlyError(error.message));
