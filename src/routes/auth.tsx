@@ -62,9 +62,31 @@ function AuthPage() {
   useEffect(() => setMode(initialMode), [initialMode]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) window.location.href = target;
+    let active = true;
+    const params = new URLSearchParams(window.location.search);
+    const callbackError = params.get("error_description") ?? params.get("error");
+    if (callbackError) {
+      setError(friendlyError(callbackError));
+      return () => {
+        active = false;
+      };
+    }
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setError(friendlyError(error.message));
+      } else if (data.session) {
+        window.location.href = target;
+      }
+    }).catch((error: unknown) => {
+      if (active) {
+        setError(error instanceof Error ? friendlyError(error.message) : "Could not check your session.");
+      }
     });
+    return () => {
+      active = false;
+    };
   }, [target]);
 
   const switchMode = (m: Mode) => {
@@ -78,50 +100,66 @@ function AuthPage() {
     setError(null);
     setInfo(null);
 
-    if (mode === "forgot") {
-      setBusy(true);
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + "/reset-password",
-      });
-      setBusy(false);
-      if (error) return setError(friendlyError(error.message));
-      return setInfo("If an account exists for that email, a reset link is on its way.");
-    }
-
     if (mode === "signup") {
       if (password.length < 8) return setError("Use a password with at least 8 characters.");
       if (password !== confirm) return setError("The two passwords don't match.");
-      setBusy(true);
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: name.trim() },
-          emailRedirectTo: window.location.origin + target,
-        },
-      });
-      setBusy(false);
-      if (error) return setError(friendlyError(error.message));
-      const { data } = await supabase.auth.getSession();
-      if (data.session) return void (window.location.href = target);
-      return setInfo("Almost there! Check your inbox and click the link to confirm your email, then sign in.");
     }
 
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
-    if (error) return setError(friendlyError(error.message));
-    window.location.href = target;
+    try {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/reset-password",
+        });
+        if (error) return setError(friendlyError(error.message));
+        return setInfo("If an account exists for that email, a reset link is on its way.");
+      }
+
+      if (mode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: name.trim() },
+            emailRedirectTo:
+              window.location.origin + "/auth?next=" + encodeURIComponent(target),
+          },
+        });
+        if (error) return setError(friendlyError(error.message));
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) return setError(friendlyError(sessionError.message));
+        if (data.session) return void (window.location.href = target);
+        return setInfo(
+          "Almost there! Check your inbox and click the link to confirm your email, then sign in.",
+        );
+      }
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return setError(friendlyError(error.message));
+      window.location.href = target;
+    } catch (error) {
+      setError(error instanceof Error ? friendlyError(error.message) : "Authentication failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function google() {
     setError(null);
-    // Google must be enabled under Authentication -> Providers in Supabase.
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + "/auth?next=" + encodeURIComponent(target) },
-    });
-    if (error) setError(friendlyError(error.message));
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + "/auth?next=" + encodeURIComponent(target),
+        },
+      });
+      if (error) setError(friendlyError(error.message));
+    } catch (error) {
+      setError(error instanceof Error ? friendlyError(error.message) : "Google sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const title =
@@ -145,7 +183,8 @@ function AuthPage() {
           <button
             type="button"
             onClick={google}
-            className="mt-7 inline-flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-accent"
+            disabled={busy}
+            className="mt-7 inline-flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-accent disabled:opacity-60"
           >
             Continue with Google
           </button>

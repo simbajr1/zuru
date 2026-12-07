@@ -51,10 +51,28 @@ Copy `.env.example` to `.env` and fill in:
 | `ADMIN_SESSION_SECRET` / `ADMIN_PASSWORD` | Make these up yourself - they gate `/admin` (event submission moderation) |
 | `CRON_SECRET` | Make this up yourself - protects `/api/events-refresh` from being called by anyone else |
 
+### Authentication setup
+
+Email/password and Google sign-in use Supabase Auth. In Supabase, set the
+Authentication **Site URL** to the public site URL and add the site URL plus
+`https://<your-domain>/auth` to **Redirect URLs** (include your local development
+URL when testing locally). Enable email/password sign-in; for Google, enable the
+Google provider and configure its OAuth client credentials and the Supabase
+callback URL shown in the provider settings. Set the matching
+`SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_URL`/
+`VITE_SUPABASE_PUBLISHABLE_KEY` in the deployment environment.
+
+If the site is protected by Vercel Deployment Protection, public visitors and
+authentication email/OAuth redirects will be sent to Vercel's access-code page.
+Disable that protection for the public production deployment or configure a
+public production domain without the protection.
+
 Run the Supabase migrations in `supabase/migrations/` against your project
 (via `supabase db push`, or paste them into the SQL editor) so the
-`event_radar_cache`, `events` and `site_settings` tables exist (the newest migration,
-`20261105000000_site_settings.sql`, powers /admin -> Site controls).
+`event_radar_cache`, `events` and `site_settings` tables and policies exist.
+`20261105000000_site_settings.sql` powers /admin -> Site controls, and
+`20261207000000_authenticated_event_submissions.sql` restricts event submissions
+to signed-in users.
 
 ## Deploying to Vercel
 

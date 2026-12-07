@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CATEGORIES } from "@/lib/events-data";
 import { submitEvent } from "@/lib/submissions.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/submit")({
   head: () => ({
@@ -45,6 +46,8 @@ const EMPTY = {
 
 function SubmitPage() {
   const send = useServerFn(submitEvent);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [authCheckError, setAuthCheckError] = useState("");
   const [form, setForm] = useState({ ...EMPTY });
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,6 +56,72 @@ function SubmitPage() {
   const set = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const isPaid = form.price_type === "paid";
   const paidIncomplete = isPaid && !form.price_min.trim() && !form.ticket_url.trim();
+
+  useEffect(() => {
+    let active = true;
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setSignedIn(!!session);
+    });
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setAuthCheckError("We could not check your sign-in. Please refresh and try again.");
+          setSignedIn(false);
+          return;
+        }
+        setSignedIn(!!data.session);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthCheckError("We could not check your sign-in. Please refresh and try again.");
+        setSignedIn(false);
+      });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  if (signedIn === null) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20 text-center text-sm text-muted-foreground md:px-8">
+        <Loader2 className="mx-auto mb-3 h-5 w-5 animate-spin" />
+        Checking your sign-in…
+      </div>
+    );
+  }
+
+  if (!signedIn) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-20 text-center md:px-8">
+        <h1 className="text-3xl font-bold">Sign in to submit an event</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          You need a Zuru account to send an event for review.
+        </p>
+        {authCheckError && <p className="mt-3 text-sm text-destructive">{authCheckError}</p>}
+        <div className="mt-6 flex justify-center gap-3">
+          <Link
+            to="/auth"
+            search={{ next: "/submit", mode: "signin" }}
+            className="rounded-md border border-border px-4 py-2.5 text-sm font-semibold hover:bg-accent"
+          >
+            Sign in
+          </Link>
+          <Link
+            to="/auth"
+            search={{ next: "/submit", mode: "signup" }}
+            className="rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            Create an account
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (

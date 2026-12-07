@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { RadarEvent } from "./ai-events.server";
 
 export const submissionSchema = z
@@ -55,10 +56,10 @@ async function makeClient() {
 }
 
 export const submitEvent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .validator((input: unknown) => submissionSchema.parse(input))
-  .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
-    const db = await makeClient();
-    const { error } = await db.from("event_submissions").insert({
+  .handler(async ({ data, context }): Promise<{ ok: boolean; error?: string }> => {
+    const { error } = await context.supabase.from("event_submissions").insert({
       ...data,
       ends_at: data.ends_at || null,
       price_min: data.price_min ?? null,
