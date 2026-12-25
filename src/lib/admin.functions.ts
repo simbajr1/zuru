@@ -14,7 +14,6 @@ export type AdminSubmission = {
   price_type: string;
   price_min: number | null;
   price_max: number | null;
-  ticket_url: string | null;
   cover_image_url: string | null;
   organizer_name: string;
   contact_email: string;
@@ -68,7 +67,9 @@ export const adminListSubmissions = createServerFn({ method: "POST" })
 
       const list = db
         .from("event_submissions")
-        .select("*")
+        .select(
+          "id, title, description, starts_at, ends_at, category, format, venue, city, price_type, price_min, price_max, cover_image_url, organizer_name, contact_email, status, review_note, source, source_last_seen_at, created_at",
+        )
         .order("created_at", { ascending: false })
         .limit(200);
       const query = data.status === "all" ? list : list.eq("status", data.status);

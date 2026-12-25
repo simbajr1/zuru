@@ -27,18 +27,14 @@ export const submissionSchema = z
     price_type: z.enum(["free", "paid"]),
     price_min: z.number().int().min(0).max(10_000_000).nullable().optional(),
     price_max: z.number().int().min(0).max(10_000_000).nullable().optional(),
-    ticket_url: z.string().trim().url().max(500).nullable().optional(),
     cover_image_url: z.string().trim().url().max(500).nullable().optional(),
     organizer_name: z.string().trim().min(2).max(120),
     contact_email: z.string().trim().email().max(200),
   })
-  .refine(
-    (v) =>
-      v.price_type === "free" ||
-      (v.price_min !== null && v.price_min !== undefined) ||
-      !!v.ticket_url,
-    { message: "Paid events need a ticket price or a ticket link.", path: ["price_min"] },
-  )
+  .refine((v) => v.price_type === "free" || (v.price_min !== null && v.price_min !== undefined), {
+    message: "Paid events need a ticket price.",
+    path: ["price_min"],
+  })
   .refine((v) => new Date(v.starts_at).getTime() > Date.now(), {
     message: "Only upcoming events can be published.",
     path: ["starts_at"],
@@ -81,7 +77,6 @@ export const submitEvent = createServerFn({ method: "POST" })
       ends_at: data.ends_at || null,
       price_min: data.price_min ?? null,
       price_max: data.price_max ?? null,
-      ticket_url: data.ticket_url ?? null,
       cover_image_url: data.cover_image_url ?? null,
       status: "approved",
     });

@@ -8,8 +8,8 @@ export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-border bg-muted/40">
       <div className="mx-auto max-w-7xl px-4 py-12 md:px-8">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
-          <div className="col-span-2 md:col-span-2">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-5">
+          <div className="col-span-full md:col-span-2">
             <Link to="/" className="flex items-center gap-2">
               <img src="/zuru-logo.svg" alt="Zuru" className="h-10 w-auto" />
             </Link>
@@ -64,7 +64,7 @@ export function SiteFooter() {
                 </a>
               </li>
               <li>
-                <a href={`mailto:${email}`} className="hover:text-foreground">
+                <a href={`mailto:${email}`} className="break-all hover:text-foreground">
                   {email}
                 </a>
               </li>

@@ -330,16 +330,6 @@ function AdminPage() {
                             : `${s.organizer_name} (${s.contact_email})`}
                         </span>
                       </div>
-                      {s.ticket_url && (
-                        <a
-                          href={s.ticket_url}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
-                        >
-                          Ticket link
-                        </a>
-                      )}
                     </div>
 
                     <div className="flex shrink-0 flex-wrap gap-2">

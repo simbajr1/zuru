@@ -39,7 +39,6 @@ const EMPTY = {
   price_type: "free",
   price_min: "",
   price_max: "",
-  ticket_url: "",
   cover_image_url: "",
   organizer_name: "",
   contact_email: "",
@@ -57,7 +56,7 @@ function SubmitPage() {
 
   const set = (k: keyof typeof EMPTY, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const isPaid = form.price_type === "paid";
-  const paidIncomplete = isPaid && !form.price_min.trim() && !form.ticket_url.trim();
+  const paidIncomplete = isPaid && !form.price_min.trim();
 
   useEffect(() => {
     let active = true;
@@ -167,14 +166,14 @@ function SubmitPage() {
       <h1 className="mt-4 text-4xl font-bold tracking-tight">Submit Your Event</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Submit accurate details for an upcoming event. Valid submissions are published
-        automatically, so please verify the date, venue and ticket information before posting.
+        automatically, so please verify the date, venue and price before posting.
       </p>
 
       <form
         onSubmit={async (e) => {
           e.preventDefault();
           if (paidIncomplete) {
-            setError("Paid events need a ticket price or a ticket link before you can submit.");
+            setError("Paid events need a ticket price before you can submit.");
             return;
           }
           setError("");
@@ -193,7 +192,6 @@ function SubmitPage() {
                 price_type: form.price_type as "free" | "paid",
                 price_min: form.price_min.trim() ? Number(form.price_min) : null,
                 price_max: form.price_max.trim() ? Number(form.price_max) : null,
-                ticket_url: form.ticket_url.trim() || null,
                 cover_image_url: form.cover_image_url.trim() || null,
                 organizer_name: form.organizer_name.trim(),
                 contact_email: form.contact_email.trim(),
@@ -323,7 +321,7 @@ function SubmitPage() {
             <input
               type="number"
               min="0"
-              required={isPaid && !form.ticket_url.trim()}
+              required={isPaid}
               value={form.price_min}
               onChange={(e) => set("price_min", e.target.value)}
               className="input"
@@ -341,22 +339,6 @@ function SubmitPage() {
             />
           </Field>
         </div>
-
-        <Field label="Ticket URL" required={isPaid}>
-          <input
-            type="url"
-            required={isPaid && !form.price_min.trim()}
-            value={form.ticket_url}
-            onChange={(e) => set("ticket_url", e.target.value)}
-            className="input"
-            placeholder="https://..."
-          />
-        </Field>
-        {isPaid && (
-          <p className="text-xs text-muted-foreground">
-            Paid events must include a ticket price or a ticket link.
-          </p>
-        )}
 
         <Field label="Cover image URL">
           <input

@@ -72,7 +72,7 @@ function ChatPage() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-4rem)] max-w-3xl flex-col px-4 py-6 md:px-8">
+    <div className="mx-auto flex h-[calc(100vh-4rem)] min-w-0 max-w-3xl flex-col px-4 py-6 md:px-8">
       <div className="mb-4 flex items-center gap-3">
         <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">
           <Sparkles className="h-5 w-5" />
@@ -89,7 +89,7 @@ function ChatPage() {
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
-              className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-4 py-2.5 text-sm leading-relaxed ${
+              className={`max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-4 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] ${
                 m.role === "user"
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-foreground"

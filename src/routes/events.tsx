@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -24,18 +24,18 @@ export const Route = createFileRoute("/events")({
       { title: "All Events & Parties in Kenya | Zuru" },
       {
         name: "description",
-        content: "Upcoming events across Kenya from public ticket listings and local organizers.",
+        content: "Upcoming events across Kenya from public listings and local organizers.",
       },
       { property: "og:title", content: "All Events & Parties in Kenya | Zuru" },
       {
         property: "og:description",
-        content: "Browse upcoming events from Kenyan ticketing sites and local organizers.",
+        content: "Browse upcoming events from public Kenyan listings and local organizers.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: EventsPage,
+  component: EventsRouteView,
 });
 
 type SortKey = "date-asc" | "date-desc" | "price-asc" | "price-desc";
@@ -55,6 +55,13 @@ function priceBucket(label: string): "free" | "low" | "mid" | "high" {
 function parseEventDate(s: string): number {
   const t = Date.parse(s);
   return Number.isFinite(t) ? t : 0;
+}
+
+function EventsRouteView() {
+  const isEventDetail = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/events/"),
+  });
+  return isEventDetail ? <Outlet /> : <EventsPage />;
 }
 
 function EventsPage() {
@@ -172,7 +179,7 @@ function EventsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
+    <div className="mx-auto min-w-0 max-w-7xl px-4 py-8 md:px-8 md:py-10">
       <nav className="text-xs text-muted-foreground">
         <Link to="/" className="hover:text-foreground">
           Home
@@ -184,11 +191,11 @@ function EventsPage() {
       <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            Across Kenya · source-linked listings
+            Across Kenya · public event listings
           </div>
           <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">All Events</h1>
           <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-            Browse events imported from public Kenyan ticket listings and submitted by organizers.
+            Browse events discovered from public Kenyan listings and submitted by organizers.
           </p>
           {refreshing && (
             <p className="mt-2 text-xs text-muted-foreground">Refreshing published events…</p>
@@ -266,7 +273,7 @@ function EventsPage() {
         </Link>
       </section>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
+      <div className="mt-8 grid min-w-0 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="rounded-2xl border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold">Filters</h2>
@@ -349,7 +356,7 @@ function EventsPage() {
           </p>
         </aside>
 
-        <section>
+        <section className="min-w-0">
           {error && (
             <div className="mb-4 flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-4 text-sm text-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -381,7 +388,7 @@ function EventsPage() {
               </div>
 
               {totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-center gap-2">
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}

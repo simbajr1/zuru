@@ -162,7 +162,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SiteSettingsProvider value={settings}>
         <ParallaxBackground />
-        <div className="flex min-h-screen flex-col">
+        <div className="flex min-h-screen w-full min-w-0 flex-col overflow-x-clip">
           {settings.maintenance_mode && (
             <div className="bg-destructive px-4 py-2 text-center text-xs font-semibold text-white">
               Maintenance mode is ON. Visitors cannot see the site.
@@ -172,7 +172,7 @@ function RootComponent() {
             <SiteBanner text={settings.announcement_text} link={settings.announcement_link} />
           )}
           <SiteHeader />
-          <main className="flex-1">
+          <main className="min-w-0 flex-1">
             <Outlet />
           </main>
           <SiteFooter />

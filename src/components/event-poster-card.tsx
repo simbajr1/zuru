@@ -25,7 +25,7 @@ export function EventPosterCard({ event }: { event: LiveEvent }) {
     <Link
       to="/events/$id"
       params={{ id: event.id }}
-      hash={isFree ? undefined : "pay"}
+      hash={event.managed && !event.id.startsWith("external:") && !isFree ? "pay" : undefined}
       className="group block w-[220px] flex-none sm:w-[240px]"
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-muted">
@@ -52,9 +52,7 @@ export function EventPosterCard({ event }: { event: LiveEvent }) {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 p-3">
-          <h3 className="line-clamp-2 text-sm font-bold leading-tight text-white">
-            {event.title}
-          </h3>
+          <h3 className="line-clamp-2 text-sm font-bold leading-tight text-white">{event.title}</h3>
           <div className="mt-1 flex items-center justify-between gap-2">
             <span className="truncate text-xs text-white/75">{event.location}</span>
             <span

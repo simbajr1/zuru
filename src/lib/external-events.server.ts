@@ -29,7 +29,6 @@ export type SourceListing = {
   price_type: "free" | "paid";
   price_min: number | null;
   price_max: number | null;
-  ticket_url: string;
 };
 
 type SourceResult = { query: string; count: number; error?: string };
@@ -126,16 +125,6 @@ function isKenyanLocation(location: string): boolean {
   );
 }
 
-function ticketUrl(source: SourceListing["source"], slug: string): string {
-  const safeSlug = slug.trim();
-  if (!safeSlug || !/^[a-z0-9-]+$/i.test(safeSlug)) {
-    throw new Error(`${source} listing has an invalid event slug.`);
-  }
-  return source === "Mookh"
-    ? `https://mookh.com/${safeSlug}/`
-    : `https://ticketsasa.com/events/${safeSlug}`;
-}
-
 function priceRange(values: unknown[]): { min: number | null; max: number | null } {
   const prices = values.map(numberValue).filter((value): value is number => value !== null);
   return prices.length
@@ -165,7 +154,6 @@ function parseMookhCalendar(html: string, now: number): SourceListing[] {
     cursor = end + 1;
 
     const id = text(event["id"]);
-    const slug = text(event["slug"]);
     const title = text(event["title"]);
     const startsAt = text(event["startDate"]);
     const endsAt = text(event["endDate"]);
@@ -181,7 +169,6 @@ function parseMookhCalendar(html: string, now: number): SourceListing[] {
       seen.has(id) ||
       title.length < 3 ||
       title.length > 160 ||
-      !/^[a-z0-9-]+$/i.test(slug) ||
       !venue ||
       venue.length > 160 ||
       !Number.isFinite(startTime) ||
@@ -204,7 +191,7 @@ function parseMookhCalendar(html: string, now: number): SourceListing[] {
       source: "Mookh",
       source_event_id: id,
       title,
-      description: "Event details and tickets are listed on Mookh.",
+      description: "Details from the public event listing.",
       starts_at: new Date(startTime).toISOString(),
       ends_at: new Date(endTime).toISOString(),
       category: categoryFor(title),
@@ -213,7 +200,6 @@ function parseMookhCalendar(html: string, now: number): SourceListing[] {
       price_type: range.min === 0 ? "free" : "paid",
       price_min: range.min,
       price_max: range.max,
-      ticket_url: ticketUrl("Mookh", slug),
     });
     seen.add(id);
   }
@@ -291,14 +277,12 @@ function parseTicketSasaEvents(value: unknown, now: number): SourceListing[] {
     const id = candidate["id"];
     const title = text(candidate["name"]);
     const venue = text(candidate["loc"]);
-    const slug = text(candidate["slug_name"]);
     const startsAt = parseTicketSasaStart(text(candidate["start_at"]));
     const startTime = startsAt ? Date.parse(startsAt) : NaN;
     if (
       (typeof id !== "number" && typeof id !== "string") ||
       title.length < 3 ||
       title.length > 160 ||
-      !/^[a-z0-9-]+$/i.test(slug) ||
       !venue ||
       venue.length > 160 ||
       inferCity(venue).length > 80 ||
@@ -317,7 +301,7 @@ function parseTicketSasaEvents(value: unknown, now: number): SourceListing[] {
       source: "TicketSasa",
       source_event_id: String(id),
       title,
-      description: "Event details and tickets are listed on TicketSasa.",
+      description: "Details from the public event listing.",
       starts_at: startsAt,
       ends_at: null,
       category: categoryFor(title),
@@ -326,7 +310,6 @@ function parseTicketSasaEvents(value: unknown, now: number): SourceListing[] {
       price_type: isFree ? "free" : "paid",
       price_min: range.min,
       price_max: range.max,
-      ticket_url: ticketUrl("TicketSasa", slug),
     });
   }
   return listings;

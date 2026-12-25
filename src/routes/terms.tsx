@@ -46,8 +46,8 @@ function TermsPage() {
       </Section>
 
       <Section title="Tickets and payments">
-        We do not sell tickets and we are not a party to any purchase. Ticket links take you to the
-        organiser or a ticketing platform, whose terms, fees and refund rules apply.
+        Prices shown on listings may change and should be confirmed with the organiser. Where Zuru
+        provides an in-app payment option, payment and refund terms are set by the event organiser.
       </Section>
 
       <Section title="Submitting an event">

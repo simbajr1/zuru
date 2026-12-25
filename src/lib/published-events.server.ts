@@ -25,7 +25,6 @@ type SubmissionRow = {
   category: string;
   price_type: string;
   price_min: number | null;
-  ticket_url: string | null;
   cover_image_url: string | null;
   source: string | null;
 };
@@ -33,7 +32,7 @@ type SubmissionRow = {
 const MANAGED_COLUMNS =
   "id, title, description, starts_at, venue, city, category, price_kes, cover_image_url";
 const SUBMISSION_COLUMNS =
-  "id, title, description, starts_at, venue, city, category, price_type, price_min, ticket_url, cover_image_url, source";
+  "id, title, description, starts_at, venue, city, category, price_type, price_min, cover_image_url, source";
 
 function makePublicClient() {
   const url = process.env["SUPABASE_URL"];
@@ -87,7 +86,6 @@ function managedToEvent(row: ManagedRow): RadarEvent {
     description: row.description || "",
     priceLabel: row.price_kes > 0 ? `KSh ${row.price_kes.toLocaleString("en-US")}` : "Free",
     priceKes: row.price_kes,
-    sourceUrl: "",
     coverImageUrl: row.cover_image_url ?? undefined,
   };
 }
@@ -106,7 +104,6 @@ function submissionToEvent(row: SubmissionRow): RadarEvent {
           ? `KSh ${Number(row.price_min).toLocaleString("en-US")}`
           : "Paid"
         : "Free",
-    sourceUrl: row.ticket_url ?? "",
     coverImageUrl: row.cover_image_url ?? undefined,
     sourceLabel: row.source ?? undefined,
   };
@@ -126,7 +123,6 @@ function externalToEvent(row: SourceListing): RadarEvent {
           ? `KSh ${row.price_min.toLocaleString("en-US")}`
           : "Paid"
         : "Free",
-    sourceUrl: row.ticket_url,
     sourceLabel: row.source,
   };
 }

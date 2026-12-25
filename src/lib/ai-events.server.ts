@@ -12,7 +12,6 @@ export interface RadarEvent {
   category: string;
   description: string;
   priceLabel: string;
-  sourceUrl: string;
   /** Published event row ID. */
   id?: string;
   sourceLabel?: string;
