@@ -15,7 +15,7 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   validateSearch: (s: Record<string, unknown>) => ({
     next: typeof s.next === "string" ? s.next : "",
-    mode: (s.mode === "signup" ? "signup" : "signin") as "signin" | "signup",
+    mode: (s.mode === "signup" ? "signup" : s.mode === "forgot" ? "forgot" : "signin") as Mode,
   }),
   head: () => ({
     meta: [
@@ -41,7 +41,14 @@ function friendlyError(message: string) {
     return "Please confirm your email first - check your inbox for the link.";
   if (/already registered|already been registered/i.test(message))
     return "An account with this email already exists. Try signing in.";
-  if (/rate limit|too many/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
+  if (/otp_expired|email link is invalid or has expired/i.test(message))
+    return "That password reset link has expired. Request a new one below.";
+  if (/redirect.*not allowed|not whitelisted/i.test(message))
+    return "This site's redirect URL is not allowed in Supabase Auth settings.";
+  if (/rate limit|too many/i.test(message))
+    return "Too many attempts. Please wait a minute and try again.";
+  if (/failed to fetch|networkerror|network request failed/i.test(message))
+    return "Couldn't reach the sign-in service. Check your connection and try again.";
   return message;
 }
 
@@ -72,18 +79,23 @@ function AuthPage() {
       };
     }
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!active) return;
-      if (error) {
-        setError(friendlyError(error.message));
-      } else if (data.session) {
-        window.location.href = target;
-      }
-    }).catch((error: unknown) => {
-      if (active) {
-        setError(error instanceof Error ? friendlyError(error.message) : "Could not check your session.");
-      }
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setError(friendlyError(error.message));
+        } else if (data.session) {
+          window.location.href = target;
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setError(
+            error instanceof Error ? friendlyError(error.message) : "Could not check your session.",
+          );
+        }
+      });
     return () => {
       active = false;
     };
@@ -121,8 +133,7 @@ function AuthPage() {
           password,
           options: {
             data: { full_name: name.trim() },
-            emailRedirectTo:
-              window.location.origin + "/auth?next=" + encodeURIComponent(target),
+            emailRedirectTo: window.location.origin + "/auth?next=" + encodeURIComponent(target),
           },
         });
         if (error) return setError(friendlyError(error.message));
@@ -144,24 +155,6 @@ function AuthPage() {
     }
   }
 
-  async function google() {
-    setError(null);
-    setBusy(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin + "/auth?next=" + encodeURIComponent(target),
-        },
-      });
-      if (error) setError(friendlyError(error.message));
-    } catch (error) {
-      setError(error instanceof Error ? friendlyError(error.message) : "Google sign-in failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const title =
     mode === "signin"
       ? "Welcome back"
@@ -178,23 +171,7 @@ function AuthPage() {
           : "Save events you like and pay for tickets faster with M-Pesa."}
       </p>
 
-      {mode !== "forgot" && (
-        <>
-          <button
-            type="button"
-            onClick={google}
-            disabled={busy}
-            className="mt-7 inline-flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-accent disabled:opacity-60"
-          >
-            Continue with Google
-          </button>
-          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-          </div>
-        </>
-      )}
-
-      <form onSubmit={submit} className={`flex flex-col gap-3 ${mode === "forgot" ? "mt-7" : ""}`}>
+      <form onSubmit={submit} className="mt-7 flex flex-col gap-3">
         {mode === "signup" && (
           <input
             required

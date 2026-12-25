@@ -44,7 +44,7 @@ Copy `.env.example` to `.env` and fill in:
 
 | Variable | Where to get it |
 | --- | --- |
-| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_*` | Already filled in for this project's Supabase instance |
+| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_*` | Supabase dashboard -> Project settings -> API |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase dashboard -> Project settings -> API -> `service_role` key (secret, server-only) |
 | `FIRECRAWL_API_KEY` | [firecrawl.dev](https://www.firecrawl.dev) - free tier available |
 | `GEMINI_API_KEY` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) - free, no card needed |
@@ -53,14 +53,18 @@ Copy `.env.example` to `.env` and fill in:
 
 ### Authentication setup
 
-Email/password and Google sign-in use Supabase Auth. In Supabase, set the
-Authentication **Site URL** to the public site URL and add the site URL plus
-`https://<your-domain>/auth` to **Redirect URLs** (include your local development
-URL when testing locally). Enable email/password sign-in; for Google, enable the
-Google provider and configure its OAuth client credentials and the Supabase
-callback URL shown in the provider settings. Set the matching
-`SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_URL`/
-`VITE_SUPABASE_PUBLISHABLE_KEY` in the deployment environment.
+Email/password sign-in, signup and password recovery use Supabase Auth. In
+Supabase -> Authentication -> URL Configuration, set **Site URL** to the public
+site URL and add `https://<your-domain>/**` plus `http://localhost:8080/**` to
+**Redirect URLs** (adjust the local port if needed). These paths allow the
+`/auth` email-confirmation and `/reset-password` recovery callbacks. Enable the
+Email provider. Set `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` and
+`VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY` from the Supabase API
+settings in the deployment environment; the `VITE_` values use the public
+publishable key, never the service-role key.
+
+Google sign-in is not currently offered in the auth form; it can be enabled
+after email/password and recovery are verified.
 
 If the site is protected by Vercel Deployment Protection, public visitors and
 authentication email/OAuth redirects will be sent to Vercel's access-code page.
