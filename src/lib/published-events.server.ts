@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { RadarEvent } from "./ai-events.server";
+import { getExternalEventListings, type SourceListing } from "./external-events.server";
 
 type ManagedRow = {
   id: string;
@@ -111,8 +112,35 @@ function submissionToEvent(row: SubmissionRow): RadarEvent {
   };
 }
 
+function externalToEvent(row: SourceListing): RadarEvent {
+  return {
+    id: `external:${row.source.toLowerCase()}:${row.source_event_id}`,
+    title: row.title,
+    date: formatDate(row.starts_at),
+    location: `${row.venue}, ${row.city}`,
+    category: row.category,
+    description: row.description,
+    priceLabel:
+      row.price_type === "paid"
+        ? row.price_min != null
+          ? `KSh ${row.price_min.toLocaleString("en-US")}`
+          : "Paid"
+        : "Free",
+    sourceUrl: row.ticket_url,
+    sourceLabel: row.source,
+  };
+}
+
 export async function listPublishedEvents(): Promise<RadarEvent[]> {
-  const db = makePublicClient();
+  let db: ReturnType<typeof makePublicClient>;
+  try {
+    db = makePublicClient();
+  } catch (error) {
+    console.error(
+      `[Published events] Database client unavailable: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return (await getExternalEventListings()).map(externalToEvent);
+  }
   const now = new Date().toISOString();
   const [{ data: submissions, error: submissionsError }, { data: managed, error: managedError }] =
     await Promise.all([
@@ -132,16 +160,32 @@ export async function listPublishedEvents(): Promise<RadarEvent[]> {
         .limit(100),
     ]);
 
-  if (submissionsError)
-    throw new Error(`Could not load published event listings: ${submissionsError.message}`);
-  if (managedError) throw new Error(`Could not load managed events: ${managedError.message}`);
+  if (submissionsError) {
+    console.error(`[Published events] Submission listings failed: ${submissionsError.message}`);
+  }
+  if (managedError) {
+    console.error(`[Published events] Managed listings failed: ${managedError.message}`);
+  }
 
   const managedEvents = ((managed ?? []) as ManagedRow[]).map(managedToEvent);
   const submittedEvents = ((submissions ?? []) as SubmissionRow[]).map(submissionToEvent);
-  return [...managedEvents, ...submittedEvents];
+  const publishedEvents = [...managedEvents, ...submittedEvents];
+  if (publishedEvents.length > 0) return publishedEvents;
+
+  const externalEvents = await getExternalEventListings();
+  return externalEvents.map(externalToEvent);
 }
 
 export async function getPublishedEventById(id: string): Promise<RadarEvent | null> {
+  const externalId = id.match(/^external:(mookh|ticketsasa):(.+)$/);
+  if (externalId) {
+    const source = externalId[1] === "mookh" ? "Mookh" : "TicketSasa";
+    const listing = (await getExternalEventListings()).find(
+      (event) => event.source === source && event.source_event_id === externalId[2],
+    );
+    return listing ? externalToEvent(listing) : null;
+  }
+
   const db = makePublicClient();
   const { data: managed, error: managedError } = await db
     .from("events")

@@ -94,7 +94,7 @@ export const submitEvent = createServerFn({ method: "POST" })
 
 /** A published event by id (used when a detail page is opened directly). */
 export const getManagedEvent = createServerFn({ method: "POST" })
-  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().trim().min(1).max(160) }).parse(input))
   .handler(async ({ data }): Promise<{ event: RadarEvent | null }> => {
     const { getPublishedEventById } = await import("./published-events.server");
     return { event: await getPublishedEventById(data.id) };

@@ -89,7 +89,10 @@ export async function executeDiscover(_data: {
     const message =
       error instanceof Error ? error.message : "Published events could not be loaded.";
     console.error(`[Zuru] Published event lookup failed: ${message}`);
-    return { events: [], error: message };
+    return {
+      events: [],
+      error: "Events are temporarily unavailable. Please try again shortly.",
+    };
   }
 }
 

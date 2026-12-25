@@ -16,7 +16,7 @@ const CATEGORY_SLUGS = [
 ] as const;
 type EventCategory = (typeof CATEGORY_SLUGS)[number];
 
-type SourceListing = {
+export type SourceListing = {
   source: "Mookh" | "TicketSasa";
   source_event_id: string;
   title: string;
@@ -35,6 +35,9 @@ type SourceListing = {
 type SourceResult = { query: string; count: number; error?: string };
 
 type UnknownRecord = Record<string, unknown>;
+
+let cachedListings: { expiresAt: number; events: SourceListing[] } | null = null;
+let listingsRequest: Promise<SourceListing[]> | null = null;
 
 const CITY_NAMES = [
   "Nairobi",
@@ -84,6 +87,7 @@ function numberValue(value: unknown): number | null {
 
 function categoryFor(title: string): EventCategory {
   const value = title.toLowerCase();
+  if (/party|club|rave|dj|nightlife|foam|pool|all white|nye|night/.test(value)) return "nightlife";
   if (
     /football|rugby|basketball|marathon|race|running|sports|fitness|boxing|tournament/.test(value)
   ) {
@@ -93,8 +97,8 @@ function categoryFor(title: string): EventCategory {
   if (/conference|business|network|summit|startup|career|expo/.test(value)) return "business";
   if (/church|worship|gospel|prayer|faith/.test(value)) return "faith";
   if (/family|kids|children|school|christmas|easter/.test(value)) return "family";
-  if (/art|theatre|theater|film|fashion|comedy|museum|poetry|exhibition/.test(value)) return "arts";
-  if (/party|club|rave|dj|nightlife|foam|pool|all white|nye|night/.test(value)) return "nightlife";
+  if (/\barts?\b|artist|theatre|theater|film|fashion|comedy|museum|poetry|exhibition/.test(value))
+    return "arts";
   if (/concert|music|live band|festival|afro|soul|jazz|reggae|r&b|hip.hop/.test(value))
     return "music";
   return "music";
@@ -182,7 +186,7 @@ function parseMookhCalendar(html: string, now: number): SourceListing[] {
       venue.length > 160 ||
       !Number.isFinite(startTime) ||
       !Number.isFinite(endTime) ||
-      endTime <= now ||
+      startTime <= now ||
       city.length > 80 ||
       (country.toLowerCase() !== "kenya" && !isKenyanLocation(address))
     ) {
@@ -437,6 +441,36 @@ async function loadTicketSasa(now: number): Promise<SourceListing[]> {
   if (!events.length)
     throw new Error("No upcoming Kenyan events were found in the TicketSasa feed.");
   return events;
+}
+
+export async function getExternalEventListings(): Promise<SourceListing[]> {
+  if (cachedListings && cachedListings.expiresAt > Date.now()) return cachedListings.events;
+  if (listingsRequest) return listingsRequest;
+
+  const request = (async () => {
+    const now = Date.now();
+    const results = await Promise.allSettled([loadMookh(now), loadTicketSasa(now)]);
+    const events: SourceListing[] = [];
+    for (const [index, result] of results.entries()) {
+      if (result.status === "fulfilled") {
+        events.push(...result.value);
+      } else {
+        const source = index === 0 ? "Mookh" : "TicketSasa";
+        console.error(
+          `[Event sources] ${source} read failed: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
+        );
+      }
+    }
+    cachedListings = { expiresAt: Date.now() + (events.length ? 10 : 1) * 60_000, events };
+    return events;
+  })();
+  listingsRequest = request;
+
+  try {
+    return await request;
+  } finally {
+    if (listingsRequest === request) listingsRequest = null;
+  }
 }
 
 export async function refreshExternalEvents(): Promise<SourceResult[]> {

@@ -177,7 +177,7 @@ export function useLiveEvents(initialQuery: string = DEFAULT_QUERY, opts?: { see
       }
       if (res.error) setError(res.error);
     } catch (e) {
-      setError((e as Error).message);
+      setError("Events are temporarily unavailable. Please try again shortly.");
     } finally {
       inflight.current = null;
       setLoading(false);

@@ -89,8 +89,10 @@ function EventDetail() {
       return;
     }
     // Opened directly (e.g. a shared link): admin-added events live in the database.
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    if (!isUuid) {
+    const isPublishedEventId =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ||
+      /^external:(mookh|ticketsasa):[a-z0-9_-]+$/i.test(id);
+    if (!isPublishedEventId) {
       setEvent(null);
       setReady(true);
       return;

@@ -115,11 +115,7 @@ function EventsPage() {
     if (!q && city) setVenue(city);
   }, [city, q]);
 
-  const error = loadError
-    ? loadError instanceof Error
-      ? loadError.message
-      : "Published events could not be loaded."
-    : null;
+  const error = loadError ? "Events are temporarily unavailable. Please try again shortly." : null;
 
   const toggle = <T,>(set: Set<T>, v: T, next: (s: Set<T>) => void) => {
     const n = new Set(set);

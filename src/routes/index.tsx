@@ -52,8 +52,22 @@ function HomePage() {
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-8 md:py-14">
       {/* HERO */}
       <section className="mx-auto max-w-3xl text-center">
-        <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl md:text-6xl">
-          Discover events across Kenya
+        <h1 className="text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl md:text-6xl">
+          Find your next{" "}
+          <span className="relative inline-block whitespace-nowrap">
+            <span className="absolute inset-x-0 bottom-1 h-[0.45em] -rotate-1 rounded bg-[#fdf08a]" />
+            <span className="relative">favourite</span>
+          </span>{" "}
+          night <br className="hidden sm:block" />
+          <span className="relative inline-block whitespace-nowrap">
+            <span className="absolute inset-x-0 bottom-1 h-[0.45em] rotate-1 rounded bg-[#e4d3fb]" />
+            <span className="relative">out</span>
+          </span>{" "}
+          in{" "}
+          <span className="relative inline-block whitespace-nowrap">
+            <span className="absolute inset-x-0 bottom-1 h-[0.45em] -rotate-1 rounded bg-[#bdeecb]" />
+            <span className="relative">Kenya</span>
+          </span>
         </h1>
         <p className="mx-auto mt-5 max-w-md text-base text-muted-foreground">
           Find concerts, festivals, workshops and more near you.
