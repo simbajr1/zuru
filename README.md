@@ -1,32 +1,24 @@
 # Zuru
 
-A live radar for events happening across Kenya — crawls the web (including
-Instagram, Facebook, TikTok and ticketing sites) for real, upcoming events and
-shows them by town and category.
+An event listing site for Kenya. Public ticket listings are imported from
+Mookh and TicketSasa, and organizers can submit events directly.
 
 Built with TanStack Start, React, TypeScript, Tailwind CSS and Supabase.
 
-## How live event discovery works
+## Free event publishing
 
-1. `src/lib/ai-events.server.ts` searches the web directly via the
-   [Firecrawl](https://www.firecrawl.dev) API.
-2. The raw search results are sent to Google Gemini (free tier, no card
-   required) to
-   extract clean, structured event data (title, date, venue, price, category).
-3. Results are cached in a Supabase table (`event_radar_cache`) so repeat
-   visits are instant and the cache survives across serverless cold starts.
-   A page load first serves whatever is cached (even if slightly stale) and
-   quietly refreshes it in the background if it's more than 30 minutes old
-   (stale-while-revalidate).
-4. `GET /api/events-refresh` re-crawls a fixed list of "what's on this
-   weekend" queries for Kenya's major towns. Vercel Cron is configured in
-   `vercel.json` to run daily at 03:00 UTC, warming the cache before visitors
-   arrive.
+The daily scheduled sync imports upcoming events from Mookh's public calendar
+and TicketSasa's public events feed. It extracts event facts, deduplicates by
+source ID and title/date, and links every listing back to its original source.
+It does not copy source descriptions or images, and does not use Firecrawl,
+Gemini, or paid crawler APIs. Signed-in organizers can also submit events at
+`/submit`; valid submissions are published directly. Admins can review or
+reject imported listings and submissions at `/admin`.
 
-   Each full refresh runs 12 Firecrawl searches (two search lanes for each of
-   six town queries), plus six Gemini requests. Firecrawl's free plan allows
-   500 searches per month, so running this every 30 minutes would exceed that
-   allowance by a wide margin. Visitor searches also use these API quotas.
+These sources do not cover every event in Kenya, and no free API provides a
+complete nationwide calendar. The source adapters are intentionally limited to
+public feeds/pages that were verified; add sources only when their public data
+and reuse rules are suitable.
 
 ## Local development
 
@@ -42,14 +34,14 @@ npm run dev
 
 Copy `.env.example` to `.env` and fill in:
 
-| Variable | Where to get it |
-| --- | --- |
-| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_*` | Supabase dashboard -> Project settings -> API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase dashboard -> Project settings -> API -> `service_role` key (secret, server-only) |
-| `FIRECRAWL_API_KEY` | [firecrawl.dev](https://www.firecrawl.dev) - free tier available |
-| `GEMINI_API_KEY` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) - free, no card needed |
-| `ADMIN_SESSION_SECRET` / `ADMIN_PASSWORD` | Make these up yourself - they gate `/admin` (event submission moderation) |
-| `CRON_SECRET` | Make this up yourself - protects `/api/events-refresh` from being called by anyone else |
+| Variable                                                        | Where to get it                                                                           |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_*` | Supabase dashboard -> Project settings -> API                                             |
+| `SUPABASE_SERVICE_ROLE_KEY`                                     | Supabase dashboard -> Project settings -> API -> `service_role` key (secret, server-only) |
+| `FIRECRAWL_API_KEY`                                             | Optional; live web context for the AI assistant only                                      |
+| `GEMINI_API_KEY`                                                | Optional; AI assistant only                                                               |
+| `ADMIN_SESSION_SECRET` / `ADMIN_PASSWORD`                       | Make these up yourself - they gate `/admin` (event submission moderation)                 |
+| `CRON_SECRET`                                                   | Make this up yourself - protects `/api/events-refresh` from being called by anyone else   |
 
 ### Authentication setup
 
@@ -62,6 +54,15 @@ Email provider. Set `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` and
 `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY` from the Supabase API
 settings in the deployment environment; the `VITE_` values use the public
 publishable key, never the service-role key.
+Set `VITE_SITE_URL` to the public production origin, such as
+`https://zuru.example.com`, so confirmation and password-reset emails return to
+the production site instead of a preview deployment.
+
+New accounts save the submitted name in Supabase Auth user metadata. If email
+confirmation is enabled, the person confirms their address before the first
+sign-in; the confirmation link then returns them to Zuru. Disable confirmation
+in Supabase Auth only if you want sign-up to create an immediately signed-in
+session without verifying the email address.
 
 Google sign-in is not currently offered in the auth form; it can be enabled
 after email/password and recovery are verified.
@@ -73,10 +74,11 @@ public production domain without the protection.
 
 Run the Supabase migrations in `supabase/migrations/` against your project
 (via `supabase db push`, or paste them into the SQL editor) so the
-`event_radar_cache`, `events` and `site_settings` tables and policies exist.
+`event_submissions`, `events` and `site_settings` tables and policies exist.
 `20261105000000_site_settings.sql` powers /admin -> Site controls, and
 `20261207000000_authenticated_event_submissions.sql` restricts event submissions
-to signed-in users.
+to signed-in users. `20261225000000_free_submission_events.sql` enables the
+free public-source sync and adds source-tracking columns to event submissions.
 
 ## Deploying to Vercel
 
@@ -93,9 +95,7 @@ config needed beyond environment variables.
    manage scheduling separately, a free service such as
    [cron-job.org](https://cron-job.org) can call
    `https://<your-domain>/api/events-refresh` with an
-   `Authorization: Bearer <CRON_SECRET>` header. Avoid a 30-minute interval
-   on Firecrawl's free plan: it would make about 17,280 searches/month before
-   visitor traffic.
+   `Authorization: Bearer <CRON_SECRET>` header.
 
 ### Free-tier deployment notes
 
@@ -107,11 +107,10 @@ config needed beyond environment variables.
   matching bearer token.
 - Supabase Free projects can pause after a week of inactivity, have a 500 MB
   database limit, and do not include automatic backups. Check project status
-  and database usage periodically; event records and the persistent crawl
-  cache live there, not on the hosting provider's temporary filesystem.
-- Firecrawl and Gemini have separate API quotas and rate limits. A hosting
-  plan being free does not make these API calls unlimited; monitor usage and
-  tune crawl frequency before increasing it.
+  and database usage periodically; published event records live in Supabase.
+- The event-source refresh makes one request per source each day. The optional
+  AI assistant's live web context uses separate Firecrawl/Gemini quotas if
+  those keys are configured.
 - M-Pesa requires valid Safaricom credentials and a publicly reachable HTTPS
   `SITE_URL` for callbacks. Test payments in sandbox before switching
   `MPESA_ENV` to production.
@@ -132,6 +131,6 @@ Sign in with `ADMIN_PASSWORD`. Tabs:
 
 - **Events** - add, edit, hide/show and delete events you manage by hand.
 - **Site controls** - announcement banner, maintenance mode, WhatsApp number and contact
-  email, live-crawl on/off, "Crawl now" and "Clear saved results".
+  email, public-source sync on/off, "Sync sources now" and source sync status.
 - **M-Pesa payments** - payment log and totals.
-- **Submissions** - approve / reject / delete events people submit.
+- **Submissions** - review organizer submissions and approve / reject imported listings.

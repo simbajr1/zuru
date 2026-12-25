@@ -60,7 +60,6 @@ function YourDataPage() {
     if (liveCity) setCity(liveCity);
   }, [liveCity]);
 
-
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 md:px-8 md:py-16">
       <div className="flex items-center gap-3">
@@ -134,14 +133,13 @@ function YourDataPage() {
             again.
           </p>
         )}
-
       </section>
 
       <section className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/5 p-5">
         <h2 className="text-base font-bold">Delete everything</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           This clears your city, cached events, and privacy choices from this device immediately.
-          For anything you sent us directly - an event submission or a message - email{" "}
+          For anything you sent us directly, such as an event submission or a message, email{" "}
           <a
             href="mailto:zurusupport@gmail.com?subject=Data%20deletion%20request"
             className="font-semibold text-primary hover:underline"

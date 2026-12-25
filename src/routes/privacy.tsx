@@ -31,8 +31,8 @@ function PrivacyPage() {
 
       <Section title="The short version">
         Zuru is an event discovery service for Kenya. We do not sell your data, we do not run
-        advertising profiles, and we keep as little information as possible - most of what powers
-        the site lives on your own device and you can erase it at any time from{" "}
+        advertising profiles, and we keep as little information as possible. Most of what powers the
+        site lives on your own device, and you can erase it at any time from{" "}
         <Link to="/your-data" className="font-semibold text-primary hover:underline">
           Your data
         </Link>
@@ -53,7 +53,7 @@ function PrivacyPage() {
 
       <Section title="Location">
         If you allow it, we ask your browser for an approximate position once and match it to the
-        nearest major Kenyan town. We keep only the town name - never precise coordinates, never a
+        nearest major Kenyan town. We keep only the town name, never precise coordinates or a
         location history. You can refuse, and you can withdraw permission later in your browser
         settings or on the Your data page.
       </Section>

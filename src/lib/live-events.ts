@@ -67,8 +67,8 @@ export function toLiveEvent(e: DiscoveredEvent): LiveEvent {
 
 /* ---------------- browser cache (instant loads) ---------------- */
 
-const CACHE_PREFIX = "vibescout:radar:v2:";
-const INDEX_KEY = "vibescout:radar:v2:index";
+const CACHE_PREFIX = "vibescout:radar:v4:";
+const INDEX_KEY = "vibescout:radar:v4:index";
 export const STALE_AFTER = 20 * 60 * 1000; // 20 minutes
 
 type CacheEntry = { at: number; events: LiveEvent[] };
@@ -122,7 +122,6 @@ export function getCachedEvent(id: string): LiveEvent | null {
   return index[id] ?? null;
 }
 
-
 export function getCachedEvents(): LiveEvent[] {
   if (typeof window === "undefined") return [];
   const index = safeParse<Record<string, LiveEvent>>(localStorage.getItem(INDEX_KEY)) ?? {};
@@ -134,10 +133,7 @@ export function getCachedEvents(): LiveEvent[] {
 export const DEFAULT_QUERY =
   "events, parties, beach parties, club nights, concerts and festivals this weekend across Kenya - Nairobi, Kisumu, Mombasa, Diani, Nakuru, Eldoret";
 
-export function useLiveEvents(
-  initialQuery: string = DEFAULT_QUERY,
-  opts?: { seed?: LiveEvent[] },
-) {
+export function useLiveEvents(initialQuery: string = DEFAULT_QUERY, opts?: { seed?: LiveEvent[] }) {
   const [query, setQuery] = useState(initialQuery);
   const [events, setEvents] = useState<LiveEvent[]>(opts?.seed ?? []);
   // If we were handed seed events (e.g. approved submissions loaded on the
@@ -164,8 +160,7 @@ export function useLiveEvents(
       const res = await discoverEvents({ data: { query: q, fresh: opts?.fresh ?? false } });
       const list = (res.events ?? []).map(toLiveEvent);
       if (list.length) {
-        // Merge rather than replace, so seeded/approved events already on
-        // screen don't disappear the moment the live crawl resolves.
+        // Merge rather than replace, so server-rendered listings stay visible.
         setEvents((prev) => {
           const merged = [...list];
           const seen = new Set(merged.map((e) => e.id));
@@ -191,7 +186,7 @@ export function useLiveEvents(
   }, []);
 
   // initial load: serve cache (or server-provided seed) instantly, and
-  // quietly top it up with a live crawl in the background.
+  // quietly top it up with published listings in the background.
   useEffect(() => {
     const cached = readCache(query);
     if (cached?.events?.length) {

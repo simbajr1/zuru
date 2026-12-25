@@ -25,7 +25,6 @@ import {
   adminUpdateSettings,
   adminCrawlerStatus,
   adminRunCrawl,
-  adminClearCrawlCache,
   type AdminEvent,
   type AdminPayment,
   type CrawlerStatus,
@@ -108,7 +107,9 @@ export function AdminEventsPanel() {
       setEditingId(null);
       await load();
     } catch {
-      setError("Couldn't save the event. Check every field (image link must be a full https:// URL).");
+      setError(
+        "Couldn't save the event. Check every field (image link must be a full https:// URL).",
+      );
     } finally {
       setSaving(false);
     }
@@ -198,7 +199,12 @@ export function AdminEventsPanel() {
           </div>
           <label className="block text-sm font-semibold">
             Description
-            <textarea rows={3} value={form.description} onChange={set("description")} className={inputCls} />
+            <textarea
+              rows={3}
+              value={form.description}
+              onChange={set("description")}
+              className={inputCls}
+            />
           </label>
           <label className="block text-sm font-semibold">
             Poster image link <span className="font-normal text-muted-foreground">(optional)</span>
@@ -257,7 +263,9 @@ export function AdminEventsPanel() {
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" />
-                      {new Date(ev.starts_at).toLocaleString("en-GB", { timeZone: "Africa/Nairobi" })}
+                      {new Date(ev.starts_at).toLocaleString("en-GB", {
+                        timeZone: "Africa/Nairobi",
+                      })}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin className="h-3.5 w-3.5" />
@@ -406,7 +414,9 @@ export function AdminPaymentsPanel() {
                   <td className="px-3 py-2.5 font-medium">
                     {p.event_title}
                     {p.source === "external" && (
-                      <span className="ml-1.5 text-xs text-muted-foreground">(external listing)</span>
+                      <span className="ml-1.5 text-xs text-muted-foreground">
+                        (external listing)
+                      </span>
                     )}
                   </td>
                   <td className="px-3 py-2.5">
@@ -436,7 +446,6 @@ export function AdminPaymentsPanel() {
     </div>
   );
 }
-
 
 /* ---------------- site controls ---------------- */
 
@@ -472,7 +481,6 @@ export function AdminSitePanel() {
   const saveSettings = useServerFn(adminUpdateSettings);
   const crawlerStatus = useServerFn(adminCrawlerStatus);
   const runCrawl = useServerFn(adminRunCrawl);
-  const clearCache = useServerFn(adminClearCrawlCache);
 
   const [s, setS] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -486,8 +494,8 @@ export function AdminSitePanel() {
   const loadCrawler = useCallback(async () => {
     try {
       setCrawler(await crawlerStatus());
-    } catch {
-      /* table may not exist yet */
+    } catch (e) {
+      setCrawlMsg((e as Error).message);
     }
   }, [crawlerStatus]);
 
@@ -618,12 +626,12 @@ export function AdminSitePanel() {
         </section>
 
         <section className="space-y-3 border-t border-border pt-5">
-          <h2 className="text-lg font-bold">Live event discovery</h2>
+          <h2 className="text-lg font-bold">Free event sources</h2>
           <Toggle
             checked={s.live_crawl_enabled}
             onChange={(v) => patch({ live_crawl_enabled: v })}
-            label="Crawl the web for events automatically"
-            hint="Off = the site only shows events you added, approved submissions and already-saved results. No Firecrawl/Gemini usage."
+            label="Import public event listings automatically"
+            hint="A daily sync from Mookh and TicketSasa. These source feeds do not require paid crawler or AI API keys."
           />
         </section>
 
@@ -634,14 +642,14 @@ export function AdminSitePanel() {
           disabled={saving}
           className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
-          site controls
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{" "}
+          Save site controls
         </button>
       </form>
 
       <div className="h-fit rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">Crawler</h2>
+          <h2 className="text-lg font-bold">External event feeds</h2>
           <button
             onClick={loadCrawler}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-accent"
@@ -650,21 +658,21 @@ export function AdminSitePanel() {
           </button>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Events found online are saved per search. Crawl now to refresh them, or clear them to
-          start clean. Events you added yourself are never touched.
+          Imports upcoming events from public Mookh and TicketSasa listings. Imported events link
+          back to their source; organizers can also submit events directly.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <button
-            disabled={crawling}
+            disabled={crawling || !s.live_crawl_enabled}
             onClick={async () => {
               setCrawling(true);
               setCrawlMsg("");
               try {
                 const { results } = await runCrawl();
                 const total = results.reduce((n, r) => n + r.count, 0);
-                const failed = results.filter((r) => r.error).length;
+                const failed = results.filter((r) => r.error);
                 setCrawlMsg(
-                  `Found ${total} events across ${results.length} searches${failed ? ` (${failed} failed, check your Firecrawl/Gemini keys)` : ""}.`,
+                  `Synced ${total} event listings from ${results.length} sources.${failed.length ? ` Failed: ${failed.map((r) => `${r.query}: ${r.error}`).join("; ")}` : ""}`,
                 );
                 await loadCrawler();
               } catch (e) {
@@ -680,24 +688,15 @@ export function AdminSitePanel() {
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}{" "}
-            Crawl now
-          </button>
-          <button
-            onClick={async () => {
-              if (!window.confirm("Clear all saved crawl results? They will be re-crawled on demand.")) return;
-              await clearCache();
-              setCrawlMsg("Saved crawl results cleared.");
-              await loadCrawler();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Clear saved results
+            Sync sources now
           </button>
         </div>
         {crawlMsg && <p className="mt-3 text-sm text-muted-foreground">{crawlMsg}</p>}
 
         {crawler.entries.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">Nothing saved yet.</p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            No source listings have been synced yet.
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-border rounded-xl border border-border text-sm">
             {crawler.entries.map((c) => (

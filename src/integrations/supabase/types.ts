@@ -153,6 +153,9 @@ export type Database = {
           price_min: number | null
           price_type: string
           review_note: string | null
+          source: string | null
+          source_event_id: string | null
+          source_last_seen_at: string | null
           starts_at: string
           status: string
           ticket_url: string | null
@@ -175,6 +178,9 @@ export type Database = {
           price_min?: number | null
           price_type?: string
           review_note?: string | null
+          source?: string | null
+          source_event_id?: string | null
+          source_last_seen_at?: string | null
           starts_at: string
           status?: string
           ticket_url?: string | null
@@ -197,6 +203,9 @@ export type Database = {
           price_min?: number | null
           price_type?: string
           review_note?: string | null
+          source?: string | null
+          source_event_id?: string | null
+          source_last_seen_at?: string | null
           starts_at?: string
           status?: string
           ticket_url?: string | null

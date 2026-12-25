@@ -9,6 +9,11 @@ function safeNext(next: string | undefined) {
   return next;
 }
 
+function appUrl(path: string) {
+  const base = import.meta.env["VITE_SITE_URL"]?.trim() || window.location.origin;
+  return new URL(path, base.endsWith("/") ? base : `${base}/`).toString();
+}
+
 type Mode = "signin" | "signup" | "forgot";
 
 export const Route = createFileRoute("/auth")({
@@ -38,7 +43,7 @@ const inputCls =
 function friendlyError(message: string) {
   if (/invalid login credentials/i.test(message)) return "Wrong email or password.";
   if (/email not confirmed/i.test(message))
-    return "Please confirm your email first - check your inbox for the link.";
+    return "Please confirm your email first. Check your inbox for the link.";
   if (/already registered|already been registered/i.test(message))
     return "An account with this email already exists. Try signing in.";
   if (/otp_expired|email link is invalid or has expired/i.test(message))
@@ -121,7 +126,7 @@ function AuthPage() {
     try {
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin + "/reset-password",
+          redirectTo: appUrl("/reset-password"),
         });
         if (error) return setError(friendlyError(error.message));
         return setInfo("If an account exists for that email, a reset link is on its way.");
@@ -133,7 +138,7 @@ function AuthPage() {
           password,
           options: {
             data: { full_name: name.trim() },
-            emailRedirectTo: window.location.origin + "/auth?next=" + encodeURIComponent(target),
+            emailRedirectTo: appUrl(`/auth?next=${encodeURIComponent(target)}`),
           },
         });
         if (error) return setError(friendlyError(error.message));
@@ -141,7 +146,7 @@ function AuthPage() {
         if (sessionError) return setError(friendlyError(sessionError.message));
         if (data.session) return void (window.location.href = target);
         return setInfo(
-          "Almost there! Check your inbox and click the link to confirm your email, then sign in.",
+          "Your account is saved. Check your inbox to confirm your email. The link will return you to Zuru.",
         );
       }
 

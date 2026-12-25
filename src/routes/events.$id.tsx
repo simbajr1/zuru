@@ -35,8 +35,7 @@ export const Route = createFileRoute("/events/$id")({
       { title: "Event details | Zuru" },
       {
         name: "description",
-        content:
-          "Full details for this Kenyan event: date, time, venue, price and ticket links.",
+        content: "Full details for this Kenyan event: date, time, venue, price and ticket links.",
       },
       { property: "og:title", content: "Event details | Zuru" },
       {
@@ -51,10 +50,22 @@ export const Route = createFileRoute("/events/$id")({
 });
 
 const HIGHLIGHTS = [
-  { title: "Live Entertainment", description: "Music, DJs and performances on the night.", Icon: Music },
+  {
+    title: "Live Entertainment",
+    description: "Music, DJs and performances on the night.",
+    Icon: Music,
+  },
   { title: "Food & Drinks", description: "Food and drinks available on site.", Icon: Utensils },
-  { title: "Parking", description: "Check the venue for parking arrangements.", Icon: ParkingCircle },
-  { title: "Verified Source", description: "Details from a live public listing.", Icon: ShieldCheck },
+  {
+    title: "Parking",
+    description: "Check the venue for parking arrangements.",
+    Icon: ParkingCircle,
+  },
+  {
+    title: "Verified Source",
+    description: "Details from a live public listing.",
+    Icon: ShieldCheck,
+  },
 ];
 
 function EventDetail() {
@@ -66,7 +77,11 @@ function EventDetail() {
 
   useEffect(() => {
     let cancelled = false;
-    setRelated(getCachedEvents().filter((e) => e.id !== id).slice(0, 3));
+    setRelated(
+      getCachedEvents()
+        .filter((e) => e.id !== id)
+        .slice(0, 3),
+    );
     const cached = getCachedEvent(id);
     if (cached) {
       setEvent(cached);
@@ -118,15 +133,20 @@ function EventDetail() {
   const isFree = event.managed
     ? (event.priceKes ?? 0) === 0
     : /free/i.test(event.priceLabel ?? "") && parsePriceKes(event.priceLabel) === 0;
-  const shareText = encodeURIComponent(`${event.title} - ${event.date} @ ${event.location}`);
+  const isImported = !!event.sourceLabel;
+  const shareText = encodeURIComponent(`${event.title} | ${event.date} at ${event.location}`);
   const shareUrl = encodeURIComponent(event.sourceUrl || "");
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-10">
       <nav className="text-xs text-muted-foreground">
-        <Link to="/" className="hover:text-foreground">Home</Link>
+        <Link to="/" className="hover:text-foreground">
+          Home
+        </Link>
         <span className="mx-2">›</span>
-        <Link to="/events" className="hover:text-foreground">Events</Link>
+        <Link to="/events" className="hover:text-foreground">
+          Events
+        </Link>
         <span className="mx-2">›</span>
         <span className="text-foreground">{event.title}</span>
       </nav>
@@ -149,14 +169,25 @@ function EventDetail() {
               <span className="inline-flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-primary" /> {event.location}
               </span>
-              <span className={`inline-flex items-center gap-2 font-semibold ${isFree ? "text-[color:var(--free)]" : "text-primary"}`}>
+              <span
+                className={`inline-flex items-center gap-2 font-semibold ${isFree ? "text-[color:var(--free)]" : "text-primary"}`}
+              >
                 <Tag className="h-4 w-4" /> {event.priceLabel}
               </span>
             </div>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            {!isFree ? (
+            {isImported ? (
+              <a
+                href={event.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                <Ticket className="h-4 w-4" /> Tickets on {event.sourceLabel}
+              </a>
+            ) : !isFree ? (
               <a
                 href="#pay"
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
@@ -165,7 +196,9 @@ function EventDetail() {
               </a>
             ) : (
               <a
-                href={whatsappLink(`Hi! I'd like to reserve a spot for "${event.title}" on ${event.date}.`)}
+                href={whatsappLink(
+                  `Hi! I'd like to reserve a spot for "${event.title}" on ${event.date}.`,
+                )}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
@@ -173,14 +206,14 @@ function EventDetail() {
                 <Ticket className="h-4 w-4" /> Reserve free spot via WhatsApp
               </a>
             )}
-            {event.sourceUrl && (
+            {event.sourceUrl && !isImported && (
               <a
                 href={event.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-medium hover:bg-accent"
               >
-                <Ticket className="h-4 w-4 text-primary" /> Organiser page
+                <Ticket className="h-4 w-4 text-primary" /> Organizer page
               </a>
             )}
             <a
@@ -209,7 +242,9 @@ function EventDetail() {
 
           <section className="mt-10">
             <h2 className="text-xl font-bold">About This Event</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{event.description}</p>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {event.description}
+            </p>
             {event.sourceUrl && (
               <a
                 href={event.sourceUrl}
@@ -239,7 +274,7 @@ function EventDetail() {
         </div>
 
         <aside className="space-y-6">
-          {!isFree && <MpesaPayCard event={event} />}
+          {!isFree && !isImported && <MpesaPayCard event={event} />}
 
           <div className="rounded-2xl border border-border bg-card p-5">
             <h2 className="text-base font-bold">Event Information</h2>
@@ -254,23 +289,33 @@ function EventDetail() {
           <div className="rounded-2xl border border-border bg-card p-5">
             <h2 className="text-base font-bold">Share This Event</h2>
             <div className="mt-3 flex gap-2">
-              <ShareBtn href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`} Icon={Facebook} label="Facebook" />
-              <ShareBtn href={`https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`} Icon={Twitter} label="X" />
+              <ShareBtn
+                href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`}
+                Icon={Facebook}
+                label="Facebook"
+              />
+              <ShareBtn
+                href={`https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`}
+                Icon={Twitter}
+                label="X"
+              />
               <ShareBtn href={`mailto:?subject=${shareText}`} Icon={Mail} label="Email" />
               <ShareBtn href={event.sourceUrl || "#"} Icon={LinkIcon} label="Link" />
             </div>
           </div>
 
           {!event.managed && (
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-base font-bold">Source</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Found on a public listing on the web.
-            </p>
-            {event.sourceUrl && (
-              <p className="mt-2 truncate text-xs text-primary">{event.sourceUrl}</p>
-            )}
-          </div>
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <h2 className="text-base font-bold">Source</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {event.sourceLabel
+                  ? `Imported from a public ${event.sourceLabel} listing.`
+                  : "Found on a public listing on the web."}
+              </p>
+              {event.sourceUrl && (
+                <p className="mt-2 truncate text-xs text-primary">{event.sourceUrl}</p>
+              )}
+            </div>
           )}
 
           {related.length > 0 && (
@@ -280,10 +325,18 @@ function EventDetail() {
                 {related.map((r) => (
                   <li key={r.id}>
                     <Link to="/events/$id" params={{ id: r.id }} className="flex gap-3 py-3 group">
-                      <img src={r.coverImage} alt={r.title} className="h-14 w-16 flex-none rounded-md object-cover" />
+                      <img
+                        src={r.coverImage}
+                        alt={r.title}
+                        className="h-14 w-16 flex-none rounded-md object-cover"
+                      />
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold group-hover:text-primary">{r.title}</div>
-                        <div className="mt-0.5 truncate text-xs text-muted-foreground">{r.date}</div>
+                        <div className="truncate text-sm font-semibold group-hover:text-primary">
+                          {r.title}
+                        </div>
+                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {r.date}
+                        </div>
                       </div>
                     </Link>
                   </li>
@@ -306,15 +359,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ShareBtn({
-  href,
-  Icon,
-  label,
-}: {
-  href: string;
-  Icon: typeof Facebook;
-  label: string;
-}) {
+function ShareBtn({ href, Icon, label }: { href: string; Icon: typeof Facebook; label: string }) {
   return (
     <a
       href={href}

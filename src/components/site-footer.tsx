@@ -1,11 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Facebook, Twitter, Instagram, Youtube } from "lucide-react";
 import { whatsappLink } from "@/lib/whatsapp";
-import {
-  CONTACT_PHONE,
-  CONTACT_PHONE_LINK,
-  useContactEmail,
-} from "@/lib/site-settings-context";
+import { CONTACT_PHONE, CONTACT_PHONE_LINK, useContactEmail } from "@/lib/site-settings-context";
 
 export function SiteFooter() {
   const email = useContactEmail();
@@ -18,14 +14,22 @@ export function SiteFooter() {
               <img src="/zuru-logo.svg" alt="Zuru" className="h-10 w-auto" />
             </Link>
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-              Discover and book the best events happening near you. Concerts, festivals,
-              workshops, sports and more.
+              Discover and book the best events happening near you. Concerts, festivals, workshops,
+              sports and more.
             </p>
             <div className="mt-4 flex gap-3 text-muted-foreground">
-              <a href="#" aria-label="Facebook"><Facebook className="h-4 w-4" /></a>
-              <a href="#" aria-label="Twitter"><Twitter className="h-4 w-4" /></a>
-              <a href="#" aria-label="Instagram"><Instagram className="h-4 w-4" /></a>
-              <a href="#" aria-label="YouTube"><Youtube className="h-4 w-4" /></a>
+              <a href="#" aria-label="Facebook">
+                <Facebook className="h-4 w-4" />
+              </a>
+              <a href="#" aria-label="Twitter">
+                <Twitter className="h-4 w-4" />
+              </a>
+              <a href="#" aria-label="Instagram">
+                <Instagram className="h-4 w-4" />
+              </a>
+              <a href="#" aria-label="YouTube">
+                <Youtube className="h-4 w-4" />
+              </a>
             </div>
           </div>
 
@@ -33,8 +37,6 @@ export function SiteFooter() {
             title="Explore"
             links={[
               { to: "/events", label: "Events" },
-              { to: "/categories", label: "Categories" },
-              { to: "/venues", label: "Venues" },
               { to: "/weekend", label: "This Weekend" },
             ]}
           />
@@ -83,20 +85,16 @@ export function SiteFooter() {
   );
 }
 
-function FooterCol({
-  title,
-  links,
-}: {
-  title: string;
-  links: { to: string; label: string }[];
-}) {
+function FooterCol({ title, links }: { title: string; links: { to: string; label: string }[] }) {
   return (
     <div>
       <h4 className="text-sm font-semibold">{title}</h4>
       <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
         {links.map((l) => (
           <li key={l.to}>
-            <a href={l.to} className="hover:text-foreground">{l.label}</a>
+            <a href={l.to} className="hover:text-foreground">
+              {l.label}
+            </a>
           </li>
         ))}
       </ul>

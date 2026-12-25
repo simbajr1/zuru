@@ -1,13 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { MapPin, ChevronDown, Menu, Check } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,8 +16,6 @@ const NAV = [
   { to: "/", label: "Home" },
   { to: "/events", label: "Events" },
   { to: "/chat", label: "AI Chat" },
-  { to: "/categories", label: "Categories" },
-  { to: "/venues", label: "Venues" },
   { to: "/weekend", label: "This Weekend" },
   { to: "/about", label: "About" },
 ] as const;
@@ -59,7 +51,6 @@ function CityPicker({ className = "inline-flex" }: { className?: string }) {
     return () => window.removeEventListener("vibescout:city-change", onChange);
   }, []);
 
-
   const choose = (c: string) => {
     setCity(c);
     window.localStorage.setItem(CITY_KEY, c);
@@ -93,8 +84,7 @@ export function SiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const isActive = (to: string) =>
-    to === "/" ? pathname === "/" : pathname.startsWith(to);
+  const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
@@ -111,9 +101,7 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 className={`relative text-sm font-medium transition-colors ${
-                  active
-                    ? "text-primary"
-                    : "text-foreground/70 hover:text-foreground"
+                  active ? "text-primary" : "text-foreground/70 hover:text-foreground"
                 }`}
               >
                 {item.label}
@@ -128,10 +116,6 @@ export function SiteHeader() {
         <div className="flex shrink-0 items-center gap-2">
           <CityPicker className="hidden md:inline-flex" />
           <AuthButton className="hidden sm:inline-flex" />
-
-
-
-
 
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger

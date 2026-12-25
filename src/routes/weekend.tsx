@@ -15,13 +15,13 @@ export const Route = createFileRoute("/weekend")({
   },
   head: () => ({
     meta: [
-      { title: "This Weekend in Kenya - Parties & Events | Zuru" },
+      { title: "This Weekend in Kenya | Parties & Events | Zuru" },
       {
         name: "description",
         content:
           "Parties, beach parties, club nights, concerts and events happening across Kenya this weekend.",
       },
-      { property: "og:title", content: "This Weekend in Kenya - Parties & Events" },
+      { property: "og:title", content: "This Weekend in Kenya | Parties & Events" },
       {
         property: "og:description",
         content: "Beach parties, club nights, concerts and more happening in Kenya this weekend.",
@@ -45,11 +45,11 @@ function WeekendPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            <Sparkles className="h-3.5 w-3.5" /> Updated live
+            <Sparkles className="h-3.5 w-3.5" /> Updated daily
           </div>
           <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">This Weekend</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Parties, beach parties, club nights and everything else on Fri – Sun.
+            Parties, beach parties, club nights and everything else from Friday through Sunday.
           </p>
         </div>
         <button
@@ -75,12 +75,16 @@ function WeekendPage() {
       <div className="mt-8 flex flex-col gap-4">
         {loading
           ? [1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-32 animate-pulse rounded-xl border border-border bg-muted/40" />
+              <div
+                key={i}
+                className="h-32 animate-pulse rounded-xl border border-border bg-muted/40"
+              />
             ))
           : events.map((e) => <EventCard key={e.id} event={e} />)}
         {!loading && events.length === 0 && (
           <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Nothing to show yet - hit Refresh to check again.
+            No upcoming events are listed yet. Sources sync daily, and organizers can submit events
+            directly.
           </p>
         )}
       </div>

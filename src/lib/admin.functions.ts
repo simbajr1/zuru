@@ -20,6 +20,8 @@ export type AdminSubmission = {
   contact_email: string;
   status: string;
   review_note: string | null;
+  source: string | null;
+  source_last_seen_at: string | null;
   created_at: string;
 };
 
@@ -32,9 +34,7 @@ export const adminStatus = createServerFn({ method: "GET" }).handler(
 );
 
 export const adminLogin = createServerFn({ method: "POST" })
-  .validator((input: unknown) =>
-    z.object({ password: z.string().min(1).max(200) }).parse(input),
-  )
+  .validator((input: unknown) => z.object({ password: z.string().min(1).max(200) }).parse(input))
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     const { getAdminSession, passwordMatches } = await import("./admin.server");
     const expected = process.env["ADMIN_PASSWORD"];
@@ -59,7 +59,9 @@ export const adminListSubmissions = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(
-    async ({ data }): Promise<{ submissions: AdminSubmission[]; counts: Record<string, number> }> => {
+    async ({
+      data,
+    }): Promise<{ submissions: AdminSubmission[]; counts: Record<string, number> }> => {
       const { requireAdmin, adminDb } = await import("./admin.server");
       await requireAdmin();
       const db = adminDb();
@@ -110,11 +112,23 @@ export const adminDeleteSubmission = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { requireAdmin, adminDb } = await import("./admin.server");
     await requireAdmin();
-    const { error } = await adminDb().from("event_submissions").delete().eq("id", data.id);
+    const db = adminDb();
+    const { data: row, error: lookupError } = await db
+      .from("event_submissions")
+      .select("source")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
+    if (!row) throw new Error("This event listing no longer exists.");
+    const { error } = row.source
+      ? await db
+          .from("event_submissions")
+          .update({ status: "rejected", review_note: "Removed by an admin." })
+          .eq("id", data.id)
+      : await db.from("event_submissions").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
-
 
 /* ---------------- manually managed events ---------------- */
 
@@ -152,7 +166,9 @@ export const adminListEvents = createServerFn({ method: "POST" }).handler(
     await requireAdmin();
     const { data, error } = await adminDb()
       .from("events")
-      .select("id, title, description, starts_at, category, venue, city, price_kes, cover_image_url, is_published, created_at")
+      .select(
+        "id, title, description, starts_at, category, venue, city, price_kes, cover_image_url, is_published, created_at",
+      )
       .order("starts_at", { ascending: true })
       .limit(300);
     if (error) throw new Error(error.message);
@@ -256,7 +272,6 @@ export const adminListPayments = createServerFn({ method: "POST" }).handler(
   },
 );
 
-
 /* ---------------- site controls ---------------- */
 
 const settingsSchema = z.object({
@@ -314,39 +329,40 @@ export const adminCrawlerStatus = createServerFn({ method: "POST" }).handler(
     const { requireAdmin, adminDb } = await import("./admin.server");
     await requireAdmin();
     const { data, error } = await adminDb()
-      .from("event_radar_cache")
-      .select("query, events, updated_at")
-      .order("updated_at", { ascending: false })
-      .limit(50);
+      .from("event_submissions")
+      .select("source, source_last_seen_at, status")
+      .not("source", "is", null)
+      .order("source_last_seen_at", { ascending: false })
+      .limit(2000);
     if (error) throw new Error(error.message);
+    const groups = new Map<string, { count: number; updated_at: string }>();
+    for (const row of data ?? []) {
+      if (!row.source) continue;
+      const group = groups.get(row.source) ?? { count: 0, updated_at: "" };
+      if (row.status === "approved") group.count++;
+      if (row.source_last_seen_at && row.source_last_seen_at > group.updated_at) {
+        group.updated_at = row.source_last_seen_at;
+      }
+      groups.set(row.source, group);
+    }
     return {
-      entries: (data ?? []).map((r) => ({
-        query: r.query,
-        count: Array.isArray(r.events) ? r.events.length : 0,
-        updated_at: r.updated_at,
-      })),
+      entries: [...groups.entries()].map(([query, value]) => ({ query, ...value })),
     };
   },
 );
 
-/** Re-crawl the standard town queries right now (same list the scheduled job uses). */
+/** Refresh the configured public event sources. */
 export const adminRunCrawl = createServerFn({ method: "POST" }).handler(
   async (): Promise<{ results: { query: string; count: number; error?: string }[] }> => {
     const { requireAdmin } = await import("./admin.server");
     await requireAdmin();
-    const { TOWN_QUERIES } = await import("./crawl-queries");
-    const { refreshQueries } = await import("./ai-events.server");
-    return { results: await refreshQueries(TOWN_QUERIES) };
-  },
-);
-
-/** Wipe the saved crawl results (events found online). Admin-added events are untouched. */
-export const adminClearCrawlCache = createServerFn({ method: "POST" }).handler(
-  async (): Promise<{ ok: true }> => {
-    const { requireAdmin, adminDb } = await import("./admin.server");
-    await requireAdmin();
-    const { error } = await adminDb().from("event_radar_cache").delete().neq("query_key", "");
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { readSiteSettings } = await import("./site-settings.server");
+    if (!(await readSiteSettings({ fresh: true })).live_crawl_enabled) {
+      throw new Error(
+        "External event sources are disabled. Enable them in Site controls before syncing.",
+      );
+    }
+    const { refreshExternalEvents } = await import("./external-events.server");
+    return { results: await refreshExternalEvents() };
   },
 );

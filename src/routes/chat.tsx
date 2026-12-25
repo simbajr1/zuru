@@ -39,7 +39,7 @@ function ChatPage() {
     {
       role: "assistant",
       content:
-        "👋 Hi! I'm the Zuru Assistant. Ask me about events happening in Kenya - concerts, food festivals, sports, business meetups and more. I search the web live to keep answers fresh.",
+        "👋 Hi! I'm the Zuru Assistant. Ask me about concerts, food festivals, sports, business meetups and other events in Kenya. I search the web live to keep answers fresh.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -57,9 +57,7 @@ function ChatPage() {
     setInput("");
     setLoading(true);
     try {
-      const payload = next
-        .filter((m) => m.role === "user" || m.role === "assistant")
-        .slice(-12);
+      const payload = next.filter((m) => m.role === "user" || m.role === "assistant").slice(-12);
       const res = await chatAboutEvents({ data: { messages: payload } });
       if (res.error) {
         setMessages((m) => [...m, { role: "assistant", content: `⚠️ ${res.error}` }]);
@@ -67,10 +65,7 @@ function ChatPage() {
         setMessages((m) => [...m, { role: "assistant", content: res.reply || "(no response)" }]);
       }
     } catch (e) {
-      setMessages((m) => [
-        ...m,
-        { role: "assistant", content: `⚠️ ${(e as Error).message}` },
-      ]);
+      setMessages((m) => [...m, { role: "assistant", content: `⚠️ ${(e as Error).message}` }]);
     } finally {
       setLoading(false);
     }
@@ -92,10 +87,7 @@ function ChatPage() {
 
       <div className="flex-1 space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-4 shadow-sm">
         {messages.map((m, i) => (
-          <div
-            key={i}
-            className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-          >
+          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
               className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-4 py-2.5 text-sm leading-relaxed ${
                 m.role === "user"

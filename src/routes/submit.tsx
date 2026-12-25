@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "@/lib/events-data";
@@ -46,6 +47,7 @@ const EMPTY = {
 
 function SubmitPage() {
   const send = useServerFn(submitEvent);
+  const queryClient = useQueryClient();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [authCheckError, setAuthCheckError] = useState("");
   const [form, setForm] = useState({ ...EMPTY });
@@ -127,10 +129,9 @@ function SubmitPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center md:px-8">
         <CheckCircle2 className="mx-auto h-14 w-14 text-primary" />
-        <h1 className="mt-6 text-3xl font-bold">Submission received</h1>
+        <h1 className="mt-6 text-3xl font-bold">Your event is live</h1>
         <p className="mt-3 text-muted-foreground">
-          Thanks! Your event is now with our review team. Once it is approved it goes live on
-          Zuru, usually within 24 hours.
+          Thanks for sharing it. Your event has been published on Zuru.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link
@@ -156,15 +157,17 @@ function SubmitPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 md:px-8">
       <nav className="text-xs text-muted-foreground">
-        <Link to="/" className="hover:text-foreground">Home</Link>
+        <Link to="/" className="hover:text-foreground">
+          Home
+        </Link>
         <span className="mx-2">›</span>
         <span className="text-foreground">Submit an event</span>
       </nav>
 
       <h1 className="mt-4 text-4xl font-bold tracking-tight">Submit Your Event</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Fill in the details below. Every submission is reviewed before it goes live, and we will
-        email you once it is approved.
+        Submit accurate details for an upcoming event. Valid submissions are published
+        automatically, so please verify the date, venue and ticket information before posting.
       </p>
 
       <form
@@ -196,10 +199,16 @@ function SubmitPage() {
                 contact_email: form.contact_email.trim(),
               },
             });
-            if (res.ok) setSubmitted(true);
-            else setError(res.error ?? "Something went wrong. Please try again.");
-          } catch {
-            setError("Please check the details above and try again.");
+            if (res.ok) {
+              await queryClient.invalidateQueries({ queryKey: ["approved-events"] });
+              setSubmitted(true);
+            } else setError(res.error ?? "Something went wrong. Please try again.");
+          } catch (error) {
+            setError(
+              error instanceof Error
+                ? error.message
+                : "We could not publish your event. Please try again.",
+            );
           } finally {
             setBusy(false);
           }
@@ -257,7 +266,9 @@ function SubmitPage() {
             >
               <option value="">Select a category</option>
               {CATEGORIES.map((c) => (
-                <option key={c.slug} value={c.slug}>{c.label}</option>
+                <option key={c.slug} value={c.slug}>
+                  {c.label}
+                </option>
               ))}
             </select>
           </Field>
